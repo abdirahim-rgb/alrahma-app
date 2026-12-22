@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Morgonens adhkar</title>
+<meta name="claude:search" content="En app för morgonens adhkar ur Hisn al-Muslim, ett kort i taget med arabisk text, translitteration och svensk och somalisk översättning. Man räknar repetitioner med en flytande knapp och markerar kort som lästa. Koranverserna kan spelas upp med ordmarkering och långsammare uppspelning, och övriga adhkar kan spelas upp som inspelad uppläsning. Startsidan visar dagens bönetider och en 3D-modell av moskén.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lugn, andäktig, fokuserad – ett kort i taget, som i användarens egen app
+   IDEA: en tasbih-räknare och en bönebok i ett – bläddra kort, räkna repetitioner
+   PICTURE: själva kortet med arabisk text är bilden; en stilla gryningsglöd i bakgrunden
+   COLOUR and TYPE: djup tealgrön natt, mintvit text, varm sand som enda accent; Amiri + Literata + DM Sans
+   LAYOUT: fast topp med framsteg, svepbara kort i mitten, stora räkna/läst-knappar längst ner */
+:root{color-scheme:dark;--bg:#0f2a29;--bg2:#163836;--card:#1b3f3d;--line:#2c5654;--ink:#eef6f3;--mute:#9dbbb6;--sand:#e6c58f;--sand2:#f3dcb2;--ars:30px}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#1d4a46 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--sand);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+<style>
+/* Kodlås */
+.lq-lock{position:fixed;inset:0;z-index:60;display:flex;justify-content:center;align-items:flex-start;padding:max(24px,calc(env(safe-area-inset-top) + 16px),10vh) max(16px,env(safe-area-inset-right)) max(24px,calc(env(safe-area-inset-bottom) + 16px)) max(16px,env(safe-area-inset-left));background:radial-gradient(120% 60% at 50% 0%,#1d4a46 0%,var(--bg) 60%),var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.lq-lock[hidden]{display:none}
+.lq-lock.is-panel{background:#0a1f1ed9}
+body.is-locked>:not(.lq-lock){visibility:hidden}
+body.is-checking::after{content:"";position:fixed;inset:0;z-index:59;background:var(--bg);animation:lq-reveal 0s linear 8s forwards}
+@keyframes lq-reveal{to{visibility:hidden}}
+.lk-card{width:min(380px,100%);display:flex;flex-direction:column;gap:10px;padding:26px 22px 20px;border-radius:30px;background:linear-gradient(180deg,var(--card),#173936);border:1px solid #24504d;box-shadow:0 24px 60px -20px #000c;text-align:start}
+.lk-icon{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;background:#e6c58f26;color:var(--sand);margin:0 auto 4px}
+.lk-title{margin:0 0 4px;text-align:center;font-size:21px;font-weight:600;line-height:1.25}
+.lk-form{display:flex;flex-direction:column;gap:8px}
+.lk-form[hidden]{display:none}
+.lk-lab{font-size:13px;color:var(--mute)}
+.lk-form input{font:inherit;font-size:16px;color:var(--ink);background:#0a1f1e99;border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px;width:100%}
+.lk-form input.lk-n{text-align:center;font-size:22px;letter-spacing:.4em}
+.lk-form input.is-target{border-color:var(--sand)}
+.lk-form input:focus{outline:2px solid var(--sand);outline-offset:1px}
+.lk-form input.lk-t{display:none}
+.lq-lock.is-text .lk-form input.lk-t{display:block}
+.lq-lock.is-text .lk-form input.lk-n,.lq-lock.is-text .lk-pad{display:none}
+.lk-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.lk-btn{min-height:44px;border-radius:22px;padding:9px 16px;background:var(--bg2);border:1px solid var(--line);color:var(--ink);font-weight:500}
+.lk-btn.is-primary{background:var(--sand);border-color:var(--sand);color:#2a2414;font-weight:600}
+.lk-btn.is-danger{color:#ffb4a8}
+.lk-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:4px}
+.lk-key{height:60px;border-radius:18px;border:1px solid var(--line);background:#ffffff0f;color:var(--ink);font-size:24px;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.lk-key:active{background:#ffffff33}
+.lk-key.is-fn{font-size:19px;color:var(--mute)}
+.lk-key.is-ok{background:var(--sand);border-color:var(--sand);color:#2a2414;font-size:17px;font-weight:600}
+.lk-switch{align-self:center;min-height:44px;padding:8px;color:var(--mute);font-size:13px;text-decoration:underline;text-align:center}
+.lk-switch[hidden],.lk-msg[hidden],.lk-hbtn[hidden],.lk-flash[hidden]{display:none}
+.lk-msg{margin:0;font-size:13.5px;color:var(--mute);text-align:center}
+.lk-msg.is-bad{color:#ff9d8a}
+.lk-note{margin:6px 0 0;font-size:11.5px;line-height:1.5;color:var(--mute);text-align:center}
+.lk-bar{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;margin:2px 0 4px}
+.lk-bar:not(:has(>:not([hidden]))){display:none}
+.lk-hbtn{font-size:13px;color:var(--mute);border:1px dashed #9dbbb666;border-radius:999px;padding:4px 14px;min-height:44px}
+.lk-flash{font-size:13px;color:#8fdc9f}
+</style>
+</head>
+<body class="is-checking">
+<div class="lq-lock" hidden>
+  <div class="lk-card" role="dialog" aria-labelledby="lk-title">
+    <div class="lk-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1.4" fill="currentColor"/></svg></div>
+    <h2 class="lk-title" id="lk-title"><span data-lk="t-unlock">Morgonens adhkar är låst</span><span data-lk="t-setup" hidden>Skapa en kod</span><span data-lk="t-change" hidden>Byt eller ta bort koden</span></h2>
+    <form class="lk-form" data-lk="f-unlock" novalidate>
+      <label class="lk-lab" for="lk-pw">Kod</label>
+      <input id="lk-pw" class="lk-n" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password">
+      <input id="lk-pw-t" class="lk-t" type="password" autocomplete="current-password" aria-label="Lösenord med tangentbord">
+      <button type="submit" class="lk-btn is-primary">Lås upp</button>
+    </form>
+    <form class="lk-form" data-lk="f-setup" hidden novalidate>
+      <label class="lk-lab" for="lk-new1">Ny kod (minst 4 siffror)</label>
+      <input id="lk-new1" class="lk-n" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password">
+      <input id="lk-new1-t" class="lk-t" type="password" autocomplete="new-password" aria-label="Nytt lösenord med tangentbord">
+      <label class="lk-lab" for="lk-new2">Skriv den igen</label>
+      <input id="lk-new2" class="lk-n" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password">
+      <input id="lk-new2-t" class="lk-t" type="password" autocomplete="new-password" aria-label="Nytt lösenord igen med tangentbord">
+      <div class="lk-row"><button type="submit" class="lk-btn is-primary">Spara koden</button><button type="button" class="lk-btn" data-lk-cancel>Avbryt</button></div>
+    </form>
+    <form class="lk-form" data-lk="f-change" hidden novalidate>
+      <label class="lk-lab" for="lk-cur">Nuvarande kod</label>
+      <input id="lk-cur" class="lk-n" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password">
+      <input id="lk-cur-t" class="lk-t" type="password" autocomplete="current-password" aria-label="Nuvarande lösenord med tangentbord">
+      <label class="lk-lab" for="lk-chg1">Ny kod (minst 4 siffror)</label>
+      <input id="lk-chg1" class="lk-n" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password">
+      <input id="lk-chg1-t" class="lk-t" type="password" autocomplete="new-password" aria-label="Nytt lösenord med tangentbord">
+      <label class="lk-lab" for="lk-chg2">Skriv den nya igen</label>
+      <input id="lk-chg2" class="lk-n" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password">
+      <input id="lk-chg2-t" class="lk-t" type="password" autocomplete="new-password" aria-label="Nytt lösenord igen med tangentbord">
+      <div class="lk-row"><button type="submit" class="lk-btn is-primary">Byt kod</button><button type="button" class="lk-btn is-danger" data-lk-remove>Ta bort låset</button><button type="button" class="lk-btn" data-lk-cancel>Avbryt</button></div>
+    </form>
+    <div class="lk-pad" role="group" aria-label="Sifferknappar">
+      <button type="button" class="lk-key" data-key="1">1</button><button type="button" class="lk-key" data-key="2">2</button><button type="button" class="lk-key" data-key="3">3</button>
+      <button type="button" class="lk-key" data-key="4">4</button><button type="button" class="lk-key" data-key="5">5</button><button type="button" class="lk-key" data-key="6">6</button>
+      <button type="button" class="lk-key" data-key="7">7</button><button type="button" class="lk-key" data-key="8">8</button><button type="button" class="lk-key" data-key="9">9</button>
+      <button type="button" class="lk-key is-fn" data-key="del" aria-label="Radera en siffra">⌫</button><button type="button" class="lk-key" data-key="0">0</button><button type="button" class="lk-key is-ok" data-key="ok">OK</button>
+    </div>
+    <button type="button" class="lk-switch" data-lk-kb="text">Har du bokstäver i lösenordet? Använd vanligt tangentbord</button>
+    <button type="button" class="lk-switch" data-lk-kb="num" hidden>Använd sifferknappar</button>
+    <p class="lk-msg is-bad" data-msg="wrong" hidden>Fel kod. Försök igen.</p>
+    <p class="lk-msg is-bad" data-msg="wait" hidden>För många försök. Vänta 30 sekunder.</p>
+    <p class="lk-msg is-bad" data-msg="short" hidden>Koden måste ha minst 4 tecken.</p>
+    <p class="lk-msg is-bad" data-msg="mismatch" hidden>Koderna är inte lika.</p>
+    <p class="lk-msg is-bad" data-msg="error" hidden>Det gick inte att spara. Försök igen.</p>
+    <p class="lk-msg" data-msg="busy" hidden>Kontrollerar…</p>
+    <p class="lk-note">Låset döljer sidan på enheten tills du skriver koden. Koden sparas inte, bara ett krypterat avtryck. Har du glömt den? Be Claude ta bort låset.</p>
+  </div>
+</div>
+<style>
+.home{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;gap:6px;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(28px + env(safe-area-inset-bottom));background:radial-gradient(90% 55% at 50% 38%,#1f514c 0%,#0f2a29 62%,#0a1f1e 100%);transition:opacity .45s,visibility .45s}
+.home.off{opacity:0;visibility:hidden}
+.home>:first-child{margin-top:auto}.home>:last-child{margin-bottom:auto}.home>*{flex:none}
+@media (max-height:740px){.globe{width:min(60vw,30dvh,300px);margin:2px 0 4px}.home h1{font-size:30px}.arT{font-size:22px}.hdate{margin-bottom:8px}.hstat{margin:6px 0 10px}.bis{font-size:19px}}
+.bis{font-family:Amiri,serif;font-size:22px;color:var(--sand2);margin:0}
+.globe{position:relative;width:min(70vw,34dvh,340px);aspect-ratio:1;margin:8px 0 10px}
+.globe::before{content:"";position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle,#6fb7ff30 0%,#e6c58f18 45%,transparent 70%);filter:blur(18px);animation:glow 6.7s ease-in-out infinite}
+.globe video{position:relative;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;-webkit-mask:radial-gradient(circle,#000 62%,transparent 71%);mask:radial-gradient(circle,#000 62%,transparent 71%)}
+@keyframes glow{50%{transform:scale(1.06);opacity:.75}}
+.home h1{font-size:clamp(32px,8vw,46px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.01em}
+.arT{font-family:Amiri,serif;font-size:26px;color:var(--mute);margin:0 0 4px}
+.hdate{color:var(--mute);margin:0 0 14px;font-size:15px}
+.hprog{width:min(260px,70vw);height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.hprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sand),var(--sand2));border-radius:5px}
+.hstat{font-size:14px;color:var(--mute);margin:8px 0 18px}
+.go{min-width:min(300px,80vw);height:62px;border-radius:31px;background:var(--sand);color:#2a2414;font-size:19px;font-weight:600;box-shadow:0 14px 30px -12px #e6c58f66}
+.go:active{transform:scale(.97)}
+.ttl{cursor:pointer}
+.ptw{width:min(360px,90vw);margin:4px 0 12px}
+.pth{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--mute);margin-bottom:6px}
+.pth b{color:var(--sand2);font-weight:600}
+.pt{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.ptc{background:#0a1f1ecc;border:1px solid var(--line);border-radius:12px;padding:7px 2px;display:grid;gap:1px}
+.ptc span{font-size:11.5px;color:var(--mute)}.ptc b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.ptc.nx{border-color:var(--sand);background:#e6c58f1f}.ptc.nx b{color:var(--sand2)}
+.pts{display:block;font-size:12.5px;color:var(--mute);margin-top:6px}.pts a{color:var(--sand)}
+.ptmiss{font-size:14px;color:var(--mute);margin:0}
+</style>
+<section class="home" id="home" aria-label="Startsida">
+  <div class="tabs" role="tablist"><button class="on" role="tab" aria-selected="true">Adhkar</button><button role="tab" id="tabM">Moskén i 3D</button></div>
+  <div class="lk-bar">
+    <button type="button" class="lk-hbtn" data-lk-action="setup" hidden>🔒 Skapa kod</button>
+    <button type="button" class="lk-hbtn" data-lk-action="lock" hidden>🔒 Lås nu</button>
+    <button type="button" class="lk-hbtn" data-lk-action="change" hidden>Kod</button>
+    <span class="lk-flash" data-lk-flash="saved" hidden>Koden är sparad.</span>
+    <span class="lk-flash" data-lk-flash="removed" hidden>Låset är borttaget.</span>
+  </div>
+  <p class="bis" lang="ar" dir="rtl">بِسْمِ اللهِ الرَّحْمَٰنِ الرَّحِيمِ</p>
+  <div class="globe"><video id="gv" src="globe.mp4" autoplay muted loop playsinline preload="auto" aria-hidden="true"></video></div>
+  <h1>Morgonens adhkar</h1>
+  <p class="arT" lang="ar" dir="rtl">أَذْكَارُ الصَّبَاحِ</p>
+  <p class="hdate" id="hdate">Från fajr till soluppgång</p>
+  <div class="hprog"><i id="hbar"></i></div>
+  <p class="hstat" id="hstat">0 av 24 lästa idag</p>
+  <div class="ptw"><div class="pth"><span>Bönetider idag · Al-Rahma Borlänge</span><b id="ptnext"></b></div><div class="pt" id="pt"></div>
+  <span class="pts">Källa: <a href="https://alrahmaborlange.se/prayer-times" target="_blank" rel="noopener">alrahmaborlange.se/prayer-times</a></span></div>
+  <button class="go" id="go">Börja</button>
+</section>
+<style>
+.tabs{display:flex;background:#0a1f1ecc;border:1px solid var(--line);border-radius:24px;padding:4px;margin-bottom:6px}
+.tabs button{padding:9px 16px;border-radius:20px;font-size:14.5px;font-weight:500;min-height:40px;color:var(--mute)}
+.tabs button.on{background:var(--bg2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.mosq{position:fixed;inset:0;z-index:25;min-height:0;background:#0a1f1e;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);transition:opacity .35s,visibility .35s}
+.mosq.off{opacity:0;visibility:hidden}
+.mtop{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.mtop h2{flex:1;margin:0;font-size:19px;font-weight:600;text-align:center}
+.m3{position:relative;margin:0 12px;border-radius:24px;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1d4a46,#0a1f1e);border:1px solid var(--line);touch-action:none}
+.m3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.mload{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;text-align:center;padding:20px}
+.mhint{position:absolute;left:12px;bottom:12px;background:#0a1f1ecc;border-radius:12px;padding:6px 10px;font-size:13px;color:var(--mute);pointer-events:none}
+.mctl{display:flex;gap:8px;padding:12px 16px 16px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity}.mctl::-webkit-scrollbar{display:none}
+.mctl button{flex:none;height:46px;border-radius:23px;background:var(--bg2);border:1px solid var(--line);font-weight:500;font-size:14.5px;padding:0 16px;scroll-snap-align:start;white-space:nowrap}
+.mctl button.on{background:var(--sand);color:#2a2414;border-color:var(--sand)}
+.mctl button.mode.on{background:var(--ink);color:#0a1f1e;border-color:var(--ink)}
+.msep{flex:none;width:1px;margin:8px 2px;background:var(--line)}
+.mmsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#0a1f1ee6;border:1px solid var(--line);border-radius:16px;padding:10px 16px;font-size:14.5px;color:var(--ink);text-align:center;width:max-content;max-width:80%;pointer-events:none}.mmsg[hidden]{display:none}
+.mtoast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#0a1f1ee6;border:1px solid var(--line);border-radius:14px;padding:8px 14px;font-size:13.5px;color:var(--ink);text-align:center;width:max-content;max-width:86%;pointer-events:none;transition:opacity .3s}
+</style>
+<section class="mosq off" id="mosq" aria-label="Moskén i 3D">
+  <div class="mtop">
+    <button class="circ" id="mBack" aria-label="Tillbaka"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2>Moskén i 3D</h2><span style="width:48px"></span>
+  </div>
+  <div class="m3" id="m3"><div class="mload" id="mload">Bygger bönesalen …</div><div class="mmsg" id="mmsg" hidden></div><div class="mhint">Dra för att se dig om · nyp för att zooma</div></div>
+  <div class="mctl" id="mctl"><button class="mode" id="mScan" hidden>Skanning</button><button class="mode on" id="mHand" hidden>Modell</button><button data-v="in" class="on">Stora salen</button><button data-v="mih">Mihrab</button><button data-v="glas">Glaspartiet</button><button data-v="bak">Bakre rummet</button><button data-v="annex">Köket &amp; salen</button><button data-v="room">Lilla rummet</button><button data-v="wudu">Wudu</button><button data-v="entre">Entré</button><button data-v="top">Ovanifrån</button><button id="vRot">Snurra</button></div>
+</section>
+<style>
+.app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:720px;margin:0 auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.top{padding:14px 16px 6px}
+.row{display:flex;align-items:center;gap:10px}
+.circ{width:48px;height:48px;border-radius:50%;background:var(--bg2);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.circ svg{width:22px;height:22px}
+.ttl{flex:1;text-align:center}
+.ttl h1{margin:0;font-size:19px;font-weight:600;line-height:1.2}
+.ttl small{color:var(--mute);font-size:13px}
+.bar{height:4px;border-radius:4px;background:var(--line);margin:14px 4px 10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sand),var(--sand2));border-radius:4px;transition:width .4s}
+.nav{display:flex;justify-content:space-between;align-items:center}
+.arr{width:48px;height:44px;display:grid;place-items:center}
+.arr svg{width:24px;height:24px}
+.arr:disabled{opacity:.25}
+.pill{border:1px solid var(--line);border-radius:22px;padding:7px 16px;font-size:15px;font-weight:500;display:flex;gap:8px;align-items:center}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.pill .dot.on{background:var(--sand)}
+</style>
+<div class="app">
+<header class="top">
+  <div class="row">
+    <button class="circ" id="ovBtn" aria-label="Översikt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
+    <div class="ttl"><h1>Morgonens adhkar</h1><small id="sub">أذكار الصباح</small></div>
+    <button class="circ" id="setBtn" aria-label="Inställningar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.4 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.9h4l.4-2.9c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5ZM12.9 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z"/></svg></button>
+  </div>
+  <div class="bar"><i id="barI"></i></div>
+  <div class="nav">
+    <button class="arr" id="prev" aria-label="Föregående"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="pill" id="pill"><span class="dot" id="pdot"></span><span id="pos">1 av 24</span></button>
+    <button class="arr" id="next" aria-label="Nästa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</header>
+
+<style>
+.track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;overflow-y:auto;padding:8px 16px 16px;-webkit-mask:linear-gradient(#000 calc(100% - 28px),transparent)}
+.card{background:linear-gradient(180deg,var(--card),#173936);border:1px solid #24504d;border-radius:30px;padding:28px 22px 26px;box-shadow:0 20px 40px -24px #000a;text-align:center;position:relative}
+.card.done{border-color:#6f6448}
+.card .chk{position:absolute;top:14px;right:16px;width:28px;height:28px;border-radius:50%;background:var(--sand);color:#2a2414;display:none;place-items:center}
+.card.done .chk{display:grid}
+.lbl{font-size:13px;color:var(--sand);font-weight:500;margin-bottom:14px}
+.ar{font-family:"Amiri","Noto Naskh Arabic","Geeza Pro",serif;font-size:var(--ars);line-height:2.05;margin:0 0 20px;white-space:pre-line;color:#fff}
+.tr{font-style:italic;color:var(--mute);font-size:16.5px;line-height:1.7;margin:0 0 18px}
+.t{font-family:Literata,Georgia,serif;font-size:18px;line-height:1.65;margin:0 0 16px}
+.t+.t{color:#cfe2de;font-size:16.5px;border-top:1px solid var(--line);padding-top:14px}
+.t b{display:block;font:500 12px "DM Sans",sans-serif;color:var(--mute);margin-bottom:4px}
+.fd{background:#0f2a2980;border-radius:16px;padding:12px 14px;font-size:14.5px;color:#cfe2de;text-align:start;margin:4px 0 16px}
+.fd b{color:var(--sand);font-weight:500}
+.src{color:var(--mute);font-size:14px}
+.hide-tr .tr{display:none}
+.lis{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 12px;margin:-6px 0 18px}
+.lb{height:46px;border-radius:23px;border:1.5px solid var(--sand);color:var(--sand2);padding:0 18px;display:flex;align-items:center;gap:8px;font-weight:600;font-size:16px}
+.lb svg{width:18px;height:18px}
+.lb.on{background:var(--sand);color:#2a2414}
+a.lb{text-decoration:none}
+.sp{height:46px;min-width:64px;border-radius:23px;border:1px solid var(--line);background:var(--bg2);padding:0 14px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.lh{font-size:13px;color:var(--mute)}
+.ar .w{cursor:pointer;border-radius:8px;transition:background .15s,color .15s}
+.ar .w.on{background:#e6c58f40;color:var(--sand2)}
+.cred{font-size:13px;color:var(--mute);margin:14px 0 0;text-align:center;line-height:1.5}
+</style>
+<main class="track" id="track" aria-live="polite"></main>
+
+<style>
+.foot{display:grid;grid-template-columns:1fr;gap:12px;padding:10px 16px 16px}
+.btn{height:64px;border-radius:32px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:19px;font-weight:600}
+.cnt{border:2px solid var(--ink);position:relative;overflow:hidden}
+.cnt i{position:absolute;inset:0;width:0;background:#e6c58f33;transition:width .25s}
+.cnt span{position:relative}
+.cnt:active{transform:scale(.97)}
+.read{background:#2a514e}
+.read.on{background:var(--sand);color:#2a2414}
+.read svg{width:24px;height:24px}
+</style>
+<footer class="foot">
+  <button class="btn read" id="read"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg><span id="readT">Läst</span></button>
+</footer>
+<style>
+/* flytande räkna-knapp i stil med AssistiveTouch */
+.fab{--fab:60px;position:fixed;left:0;top:0;width:var(--fab);height:var(--fab);border-radius:28%;z-index:9;touch-action:none;user-select:none;-webkit-user-select:none;
+  background:rgba(22,26,25,.72);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);box-shadow:0 8px 24px -6px #000a,inset 0 0 0 1px #ffffff1a;
+  display:grid;place-items:center;transition:opacity .4s;opacity:.92;will-change:transform}
+.fab[hidden]{display:none}
+.fab.idle{opacity:.55}
+.fab.drag{transition:opacity .2s;opacity:1}
+.fab.tap .r3{fill:#fff}.fab.tap .r2{fill:#ffffff40}
+.fab svg{position:absolute;inset:0;width:100%;height:100%}
+.fab .r1{fill:none;stroke:#ffffff2e;stroke-width:3}
+.fab .r2{fill:#ffffff24;stroke:#ffffff59;stroke-width:2.5}
+.fab .r3{fill:#ffffffe6}
+.fab .pg{fill:none;stroke:var(--sand);stroke-width:4;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .25s}
+.fab b{position:relative;font:700 calc(var(--fab)*.2)/1 "DM Sans",sans-serif;color:#1a1f1e;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.fab.done .r3{fill:var(--sand)}
+</style>
+<button class="fab" id="fab" aria-label="Räkna"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="r1" cx="50" cy="50" r="38"/><circle class="pg" id="fabP" cx="50" cy="50" r="38" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/><circle class="r2" cx="50" cy="50" r="29"/><circle class="r3" cx="50" cy="50" r="21"/></svg><b id="fabT">0/1</b></button>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;background:#0009;display:none;z-index:10}
+.scrim.on{display:block}
+.sheet{position:fixed;left:50%;bottom:0;width:min(720px,100%);transform:translate(-50%,105%);background:var(--bg2);border-radius:26px 26px 0 0;border-top:1px solid var(--line);padding:10px 20px calc(24px + env(safe-area-inset-bottom));z-index:11;transition:transform .3s;max-height:86dvh;overflow-y:auto}
+.sheet.on{transform:translate(-50%,0)}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 14px}
+.sheet h2{font-size:20px;margin:0 0 16px}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.opt:last-of-type{border:0}
+.seg{display:flex;background:var(--bg);border-radius:14px;padding:4px}
+.seg button{padding:9px 12px;border-radius:10px;font-size:14px;min-height:40px}
+.seg button.on{background:var(--sand);color:#2a2414;font-weight:600}
+.sw{width:54px;height:32px;border-radius:16px;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:var(--sand)}.sw.on::after{left:25px}
+input[type=range]{width:150px;accent-color:var(--sand)}
+.wide{width:100%;height:52px;border-radius:26px;border:1px solid var(--line);margin-top:18px;font-weight:500}
+.list{display:grid;gap:8px}
+.it{display:flex;align-items:center;gap:12px;text-align:start;padding:12px 14px;border-radius:16px;background:var(--bg);min-height:56px}
+.it.cur{outline:1.5px solid var(--sand)}
+.it .n{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;flex:none}
+.it.dn .n{background:var(--sand);color:#2a2414;border-color:var(--sand)}
+.it .x{flex:1;font-size:15px;line-height:1.3}
+.it .x small{display:block;color:var(--mute);font-size:13px}
+.it .r{font-size:13px;color:var(--sand);flex:none}
+.fin{text-align:center;padding:10px 4px 0}
+.fin .ar{font-size:34px;margin:0 0 6px}
+.fin p{color:var(--mute);margin:0 0 6px}
+</style>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="setS" aria-label="Inställningar">
+  <div class="grab"></div><h2>Inställningar</h2>
+  <div class="opt"><span>Översättning</span><div class="seg" id="lang"><button data-v="sv">Svenska</button><button data-v="so">Soomaali</button><button data-v="both">Båda</button></div></div>
+  <div class="opt"><span>Visa translitteration</span><button class="sw" id="swTr" aria-label="Visa translitteration"></button></div>
+  <div class="opt"><span>"Markera läst" tar mig till nästa kort</span><button class="sw" id="swAuto" aria-label="Gå till nästa kort efter Markera läst"></button></div>
+  <div class="opt"><span>Visa räkna-knappen</span><button class="sw" id="swFab" aria-label="Visa räkna-knappen"></button></div>
+  <div class="opt"><span>Arabisk textstorlek</span><input type="range" id="size" min="22" max="44" step="1" aria-label="Arabisk textstorlek"></div>
+  <div class="opt"><span>Uppläsningens hastighet</span><div class="seg" id="rate"><button data-v="0.5">0,5×</button><button data-v="0.75">0,75×</button><button data-v="1">1×</button><button data-v="1.25">1,25×</button></div></div>
+  <div class="opt"><span>Koranläsare</span><div class="seg" id="qari"><button data-v="h">Husary (lärare)</button><button data-v="a">Afasy</button></div></div>
+  <div class="opt"><span>Räkna-knappens storlek</span><input type="range" id="fsize" min="48" max="88" step="2" aria-label="Räkna-knappens storlek"></div>
+  <div class="opt"><span>Räkna-knappens plats</span><button class="seg" id="fpos" style="padding:9px 14px;font-size:14px">Återställ</button></div>
+  <button class="wide" id="reset">Börja om dagens adhkar</button>
+  <p class="cred">Husary (lärare) läser långsamt och gör en paus efter varje del, så att man hinner säga efter. Koranljud: everyayah.com. Ordtider: quran-align av Collin Fair, CC BY 4.0. Adhkar-ljud: hisnmuslim.com, uppläst av Hamad al-Duraihem.</p>
+</section>
+<section class="sheet" id="ovS" aria-label="Översikt">
+  <div class="grab"></div>
+  <div id="fin" class="fin" hidden><p class="ar">الْحَمْدُ لِلَّهِ</p><h2>Alla morgonens adhkar är lästa</h2><p>Må Allah acceptera dem från dig.</p></div>
+  <h2 id="ovH">Översikt</h2>
+  <div class="list" id="list"></div>
+</section>
+
+<script>
+{
+const D=[
+{l:"Ayat al-Kursi",n:1,
+ar:"أَعُوذُ بِاللهِ مِنَ الشَّيْطَانِ الرَّجِيمِ\nاللَّهُ لَا إِلَٰهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَنْ ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ",
+tr:"A'udhu billahi minash-shaytanir-rajim. Allahu la ilaha illa huwal-hayyul-qayyum, la ta'khudhuhu sinatun wa la nawm, lahu ma fis-samawati wa ma fil-ard, man dhal-ladhi yashfa'u 'indahu illa bi-idhnih, ya'lamu ma bayna aydihim wa ma khalfahum, wa la yuhituna bi-shay'in min 'ilmihi illa bima sha', wasi'a kursiyyuhus-samawati wal-ard, wa la ya'uduhu hifzuhuma, wa huwal-'aliyyul-'azim.",
+sv:"Jag söker skydd hos Allah mot Satan, den förbannade. Allah – ingen gud finns utom Han, den Levande, den som upprätthåller allt. Varken slummer eller sömn överväldigar Honom. Honom tillhör allt i himlarna och på jorden. Vem kan gå i förbön hos Honom utan Hans tillåtelse? Han vet vad som ligger framför dem och bakom dem, och de omfattar ingenting av Hans kunskap utom det Han vill. Hans tron omfattar himlarna och jorden, och att bevara dem tröttar Honom inte. Han är den Höge, den Väldige.",
+so:"Waxaan magan galay Allaah, kana magan galay Shaydaanka la nacay. Allaah – ma jiro ilaah xaq lagu caabudo oo aan isaga ahayn; waa Nooleha, ee wax walba haga oo taageera. Ma qabato lulo iyo hurdo midna. Waxaa isaga iska leh waxa ku sugan samooyinka iyo waxa ku sugan dhulka. Yaa u shafeeci kara agtiisa haddaanu idmin? Wuxuu ogyahay waxa ka horreeya iyo waxa ka dambeeya, mana koobi karaan wax cilmigiisa ka mid ah inta uu doono mooyee. Kursigiisu wuxuu ku baahsan yahay samooyinka iyo dhulka, mana daaliso ilaalintoodu. Isagu waa Sarreeyaha, ee Weynaha.",
+f:["Den som läser den på morgonen skyddas till kvällen.","Qofkii akhriya subaxdii waa la ilaaliyaa ilaa fiidka."],src:"Koranen 2:255 · al-Hakim"},
+{l:"Surat al-Ikhlas",n:3,
+ar:"بِسْمِ اللهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ ﴿٤﴾",
+tr:"Bismillahir-rahmanir-rahim. Qul huwallahu ahad. Allahus-samad. Lam yalid wa lam yulad. Wa lam yakun lahu kufuwan ahad.",
+sv:"I Allahs namn, den Nåderike, den Barmhärtige. Säg: Han är Allah, En. Allah, den Självtillräcklige som alla vänder sig till. Han har inte avlat och är inte avlad. Och ingen är Hans like.",
+so:"Magaca Allaah, ee Naxariis Guudka, Naxariis Gaarka. Dheh: Allaah waa Mid Keliya. Allaah waa Sayidka Deeqtoon ee loo wada baahan yahay. Ma dhalin, lamana dhalin. Mana jiro axad u dhigma.",
+f:["Al-Ikhlas, al-Falaq och an-Nas tre gånger var räcker dig mot allt.","Akhrinta al-Ikhlaas, al-Falaq iyo an-Naas saddex jeer midkiiba waxay kaaga filan tahay wax walba."],src:"Koranen 112 · Abu Dawud · at-Tirmidhi"},
+{l:"Surat al-Falaq",n:3,
+ar:"بِسْمِ اللهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ﴿١﴾ مِنْ شَرِّ مَا خَلَقَ ﴿٢﴾ وَمِنْ شَرِّ غَاسِقٍ إِذَا وَقَبَ ﴿٣﴾ وَمِنْ شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ﴿٤﴾ وَمِنْ شَرِّ حَاسِدٍ إِذَا حَسَدَ ﴿٥﴾",
+tr:"Bismillahir-rahmanir-rahim. Qul a'udhu birabbil-falaq. Min sharri ma khalaq. Wa min sharri ghasiqin idha waqab. Wa min sharrin-naffathati fil-'uqad. Wa min sharri hasidin idha hasad.",
+sv:"I Allahs namn, den Nåderike, den Barmhärtige. Säg: Jag söker skydd hos gryningens Herre mot det onda i det Han har skapat, mot det onda i mörkret när det sänker sig, mot det onda hos dem som blåser på knutar, och mot det onda hos den avundsjuke när han avundas.",
+so:"Magaca Allaah, ee Naxariis Guudka, Naxariis Gaarka. Dheh: Waxaan magan galay Rabbiga waaberiga, sharka waxa uu abuuray, sharka mugdiga habeenka marka uu soo daado, sharka kuwa ku tufa xidhmooyinka, iyo sharka xaasidka marka uu xasadsado.",
+src:"Koranen 113 · Abu Dawud · at-Tirmidhi"},
+{l:"Surat an-Nas",n:3,
+ar:"بِسْمِ اللهِ الرَّحْمَٰنِ الرَّحِيمِ\nقُلْ أَعُوذُ بِرَبِّ النَّاسِ ﴿١﴾ مَلِكِ النَّاسِ ﴿٢﴾ إِلَٰهِ النَّاسِ ﴿٣﴾ مِنْ شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ﴿٤﴾ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ﴿٥﴾ مِنَ الْجِنَّةِ وَالنَّاسِ ﴿٦﴾",
+tr:"Bismillahir-rahmanir-rahim. Qul a'udhu birabbin-nas. Malikin-nas. Ilahin-nas. Min sharril-waswasil-khannas. Alladhi yuwaswisu fi sudurin-nas. Minal-jinnati wan-nas.",
+sv:"I Allahs namn, den Nåderike, den Barmhärtige. Säg: Jag söker skydd hos människornas Herre, människornas Konung, människornas Gud, mot det onda hos den som viskar och drar sig undan, som viskar i människornas hjärtan, bland djinner och människor.",
+so:"Magaca Allaah, ee Naxariis Guudka, Naxariis Gaarka. Dheh: Waxaan magan galay Rabbiga dadka, Boqorka dadka, Ilaaha dadka, sharka waswaasiyaha (Shaydaanka) ee soo noqnoqda oo dib u dhuunta, kan ku waswaaseeya laabaha dadka, ha ahaado jin ama dad.",
+src:"Koranen 114 · Abu Dawud · at-Tirmidhi"},
+{l:"Asbahna wa asbahal-mulku lillah",n:1,
+ar:"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَٰذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَٰذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ",
+tr:"Asbahna wa asbahal-mulku lillah, walhamdu lillah, la ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamdu wa huwa 'ala kulli shay'in qadir. Rabbi as'aluka khayra ma fi hadhal-yawmi wa khayra ma ba'dah, wa a'udhu bika min sharri ma fi hadhal-yawmi wa sharri ma ba'dah. Rabbi a'udhu bika minal-kasali wa su'il-kibar. Rabbi a'udhu bika min 'adhabin fin-nari wa 'adhabin fil-qabr.",
+sv:"Vi har nått morgonen, och herraväldet tillhör Allah. All lov tillkommer Allah. Ingen gud finns utom Allah, den Ende utan like. Hans är herraväldet och lovprisningen, och Han har makt över allting. Min Herre, jag ber Dig om det goda i denna dag och i det som kommer efter den, och jag söker skydd hos Dig mot det onda i denna dag och i det som kommer efter den. Min Herre, jag söker skydd hos Dig mot lättja och en svår ålderdom. Min Herre, jag söker skydd hos Dig mot straffet i elden och straffet i graven.",
+so:"Waxaan gallay subaxa, xukunkuna waa Allaah ka. Mahad oo dhan Allaah ayay u sugnaatay. Ma jiro ilaah xaq lagu caabudo Allaah mooyee, isagoo kali ah oo aan shariig lahayn. Isaga ayaa iska leh xukunka iyo mahadda, wax walbana wuu karaa. Rabbiyow, waxaan ku weydiisanayaa khayrka maalintan iyo khayrka waxa ka dambeeya, waxaanan kaa magan galayaa sharka maalintan iyo sharka waxa ka dambeeya. Rabbiyow, waxaan kaa magan galayaa caajisnimada iyo gabowga xun. Rabbiyow, waxaan kaa magan galayaa cadaabka Naarta iyo cadaabka qabriga.",
+src:"Muslim"},
+{l:"Allahumma bika asbahna",n:1,
+ar:"اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ",
+tr:"Allahumma bika asbahna, wa bika amsayna, wa bika nahya, wa bika namut, wa ilaykan-nushur.",
+sv:"O Allah, genom Dig når vi morgonen och genom Dig når vi kvällen. Genom Dig lever vi och genom Dig dör vi, och till Dig är återuppståndelsen.",
+so:"Ilaahayow, adiga ayaan kugu gallay subaxa, adiga ayaan kugu gallay fiidka, adiga ayaan kugu noolnahay, adiga ayaan kugu dhimanaynaa, xaggaaga ayaana loo soo bixi doonaa.",
+src:"at-Tirmidhi"},
+{l:"Sayyid al-istighfar",n:1,
+ar:"اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَٰهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَىٰ عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ",
+tr:"Allahumma anta rabbi la ilaha illa ant, khalaqtani wa ana 'abduk, wa ana 'ala 'ahdika wa wa'dika mastata't, a'udhu bika min sharri ma sana't, abu'u laka bini'matika 'alayya, wa abu'u bidhanbi faghfir li, fa innahu la yaghfirudh-dhunuba illa ant.",
+sv:"O Allah, Du är min Herre, ingen gud finns utom Du. Du skapade mig och jag är Din tjänare. Jag håller fast vid mitt förbund och löfte till Dig så gott jag kan. Jag söker skydd hos Dig mot det onda jag har gjort. Jag erkänner Din nåd mot mig och jag erkänner min synd, så förlåt mig, för ingen förlåter synder utom Du.",
+so:"Ilaahayow, adigu waxaad tahay Rabbigay, ma jiro ilaah xaq lagu caabudo adiga mooyee. Adigaa i abuuray, anna waxaan ahay addoonkaaga. Waxaan ku taaganahay ballankaaga iyo yaboohaaga intii aan karo. Waxaan kaa magan galayaa sharka waxa aan sameeyey. Waan qirayaa nicmadaada aad igu galisay, waanan qirayaa dembigayga; ee ii dembi dhaaf, maxaa yeelay ma jiro cid dembiyada dhaafta adiga mooyee.",
+f:["Den som säger den med övertygelse på morgonen och dör samma dag hör till Paradisets folk.","Qofkii yidhaahda subaxdii isagoo ku qanacsan, oo maalintaas dhinta, wuxuu ka mid noqonayaa ehlu jannada."],src:"al-Bukhari"},
+{l:"Allahumma inni asbahtu ush-hiduka",n:4,
+ar:"اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلَائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللهُ لَا إِلَٰهَ إِلَّا أَنْتَ وَحْدَكَ لَا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّدًا عَبْدُكَ وَرَسُولُكَ",
+tr:"Allahumma inni asbahtu ush-hiduka, wa ush-hidu hamalata 'arshik, wa mala'ikatak, wa jami'a khalqik, annaka antallahu la ilaha illa anta wahdaka la sharika lak, wa anna Muhammadan 'abduka wa rasuluk.",
+sv:"O Allah, jag har nått morgonen och tar Dig till vittne, liksom bärarna av Din tron, Dina änglar och hela Din skapelse, på att Du är Allah, att ingen gud finns utom Du, den Ende utan like, och att Muhammad är Din tjänare och Ditt sändebud.",
+so:"Ilaahayow, waxaan gallay subaxa anigoo kaa dhigaya markhaati, sidoo kale kuwa sida Carshigaaga, malaa'igtaada iyo dhammaan makhluuqaadkaaga: inaad tahay Allaah, oo aanu jirin ilaah xaq lagu caabudo adiga mooyee, adigoo kali ah oo aan shariig lahayn, iyo in Muxammad yahay addoonkaaga iyo Rasuulkaaga.",
+src:"Abu Dawud"},
+{l:"Allahumma ma asbaha bi min ni'mah",n:1,
+ar:"اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لَا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ",
+tr:"Allahumma ma asbaha bi min ni'matin aw bi-ahadin min khalqika faminka wahdaka la sharika lak, falakal-hamdu wa lakash-shukr.",
+sv:"O Allah, varje välsignelse som jag eller någon av Din skapelse har denna morgon kommer från Dig ensam, utan like. All lov och tack tillkommer Dig.",
+so:"Ilaahayow, nicmad kasta oo subaxan i soo gaadhay ama soo gaadhay mid ka mid ah makhluuqaadkaaga, adiga keligaa ayay kaa timid, adigoo aan shariig lahayn. Mahadda iyo shukrigaba adiga ayay kuu sugnaadeen.",
+src:"Abu Dawud"},
+{l:"Allahumma 'afini fi badani",n:3,
+ar:"اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لَا إِلَٰهَ إِلَّا أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لَا إِلَٰهَ إِلَّا أَنْتَ",
+tr:"Allahumma 'afini fi badani, Allahumma 'afini fi sam'i, Allahumma 'afini fi basari, la ilaha illa ant. Allahumma inni a'udhu bika minal-kufri wal-faqr, wa a'udhu bika min 'adhabil-qabr, la ilaha illa ant.",
+sv:"O Allah, ge mig hälsa i min kropp. O Allah, ge mig hälsa i min hörsel. O Allah, ge mig hälsa i min syn. Ingen gud finns utom Du. O Allah, jag söker skydd hos Dig mot otro och fattigdom, och jag söker skydd hos Dig mot straffet i graven. Ingen gud finns utom Du.",
+so:"Ilaahayow, caafimaad i sii jidhkayga. Ilaahayow, caafimaad i sii maqalkayga. Ilaahayow, caafimaad i sii araggayga. Ma jiro ilaah xaq lagu caabudo adiga mooyee. Ilaahayow, waxaan kaa magan galayaa gaalnimada iyo faqriga, waxaanan kaa magan galayaa cadaabka qabriga. Ma jiro ilaah xaq lagu caabudo adiga mooyee.",
+src:"Abu Dawud"},
+{l:"Hasbiyallah",n:7,
+ar:"حَسْبِيَ اللهُ لَا إِلَٰهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ",
+tr:"Hasbiyallahu la ilaha illa huwa, 'alayhi tawakkaltu, wa huwa rabbul-'arshil-'azim.",
+sv:"Allah räcker för mig. Ingen gud finns utom Han. Till Honom litar jag, och Han är Herren över den väldiga tronen.",
+so:"Waxaa igu filan Allaah; ma jiro ilaah xaq lagu caabudo isaga mooyee. Isaga ayaan talo saartay, isaguna waa Rabbiga Carshiga weyn.",
+f:["Allah räcker för den som säger det sju gånger, mot det som bekymrar honom.","Allaah ayaa ku filnaanaya qofkii yidhaahda toddoba jeer waxa walwalka ku haya."],src:"Abu Dawud"},
+{l:"Al-'afwa wal-'afiyah",n:1,
+ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي",
+tr:"Allahumma inni as'alukal-'afwa wal-'afiyata fid-dunya wal-akhirah. Allahumma inni as'alukal-'afwa wal-'afiyata fi dini wa dunyaya wa ahli wa mali. Allahummastur 'awrati, wa amin raw'ati. Allahummahfazni min bayni yadayya, wa min khalfi, wa 'an yamini, wa 'an shimali, wa min fawqi, wa a'udhu bi'azamatika an ughtala min tahti.",
+sv:"O Allah, jag ber Dig om förlåtelse och välbefinnande i detta liv och i det kommande. O Allah, jag ber Dig om förlåtelse och välbefinnande i min religion, mitt världsliga liv, min familj och mina ägodelar. O Allah, dölj mina brister och lugna mina rädslor. O Allah, skydda mig framifrån och bakifrån, från höger och vänster och ovanifrån, och jag söker skydd i Din storhet mot att drabbas oväntat underifrån.",
+so:"Ilaahayow, waxaan ku weydiisanayaa cafis iyo caafimaad adduunka iyo aakhiraba. Ilaahayow, waxaan ku weydiisanayaa cafis iyo caafimaad diintayda, adduunkayga, ehelkayga iyo maalkayga. Ilaahayow, qari ceebahayga, kana nabadgeli cabsiyahayga. Ilaahayow, iga ilaali hortayda, gadaashayda, midigtayda, bidixdayda iyo korkayga; waxaanan ku magan galayaa weynaantaada in hoostayda si lama filaan ah la iiga halligo.",
+src:"Abu Dawud · Ibn Majah"},
+{l:"Allahumma 'alimal-ghayb",n:1,
+ar:"اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَاوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لَا إِلَٰهَ إِلَّا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَىٰ نَفْسِي سُوءًا، أَوْ أَجُرَّهُ إِلَىٰ مُسْلِمٍ",
+tr:"Allahumma 'alimal-ghaybi wash-shahadah, fatiras-samawati wal-ard, rabba kulli shay'in wa malikah, ashhadu an la ilaha illa ant, a'udhu bika min sharri nafsi, wa min sharrish-shaytani wa shirkih, wa an aqtarifa 'ala nafsi su'an aw ajurrahu ila muslim.",
+sv:"O Allah, Du som känner det dolda och det synliga, himlarnas och jordens Skapare, Herre och Ägare över allting. Jag vittnar om att ingen gud finns utom Du. Jag söker skydd hos Dig mot det onda i mig själv, mot det onda hos Satan och hans uppmaning till avgudadyrkan, och mot att jag gör något ont mot mig själv eller drar det över en annan muslim.",
+so:"Ilaahayow, Ogaha waxa maqan iyo waxa muuqda, Abuuraha samooyinka iyo dhulka, Rabbiga iyo Boqorka wax walba: waxaan qirayaa inaanu jirin ilaah xaq lagu caabudo adiga mooyee. Waxaan kaa magan galayaa sharka nafsaddayda, sharka Shaydaanka iyo shirkiga uu ugu yeedho, iyo inaan naftayda xumaan u geysto ama aan u jiido qof muslim ah.",
+src:"at-Tirmidhi · Abu Dawud"},
+{l:"Bismillahil-ladhi la yadurru",n:3,
+ar:"بِسْمِ اللهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",
+tr:"Bismillahil-ladhi la yadurru ma'asmihi shay'un fil-ardi wa la fis-sama', wa huwas-sami'ul-'alim.",
+sv:"I Allahs namn, Han vars namn gör att ingenting på jorden eller i himlen kan skada. Han är den som hör allt och vet allt.",
+so:"Magaca Allaah, kan magaciisa la joogo aanu waxba waxyeelo geysan karin, dhulka iyo samada midna; isaguna waa wax kasta Maqle, wax kasta Ogsoon.",
+f:["Ingenting skadar den som säger det tre gånger.","Qofkii yidhaahda saddex jeer waxba waxyeelo uma geysan doonaan."],src:"Abu Dawud · at-Tirmidhi"},
+{l:"Raditu billahi rabba",n:3,
+ar:"رَضِيتُ بِاللهِ رَبًّا، وَبِالْإِسْلَامِ دِينًا، وَبِمُحَمَّدٍ ﷺ نَبِيًّا",
+tr:"Raditu billahi rabba, wa bil-islami dina, wa bi-Muhammadin ﷺ nabiyya.",
+sv:"Jag är nöjd med Allah som Herre, med islam som religion och med Muhammad ﷺ som profet.",
+so:"Waxaan raalli ku ahay Allaah inuu Rabbi ii yahay, Islaamka inuu diin ii yahay, iyo Muxammad ﷺ inuu Nabi ii yahay.",
+f:["Allah har lovat att göra den nöjd på Domedagen som säger det.","Allaah wuxuu ballan qaaday inuu Maalinta Qiyaame raalli geliyo qofkii yidhaahda."],src:"Abu Dawud · at-Tirmidhi"},
+{l:"Ya Hayyu ya Qayyum",n:1,
+ar:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَىٰ نَفْسِي طَرْفَةَ عَيْنٍ",
+tr:"Ya Hayyu ya Qayyum, birahmatika astaghith, aslih li sha'ni kullah, wa la takilni ila nafsi tarfata 'ayn.",
+sv:"O Du Levande, o Du som upprätthåller allt, genom Din barmhärtighet ber jag om hjälp. Ordna alla mina angelägenheter, och lämna mig inte åt mig själv ens för ett ögonblick.",
+so:"Nooleyow, wax walba Hagaow, naxariistaada ayaan gargaar ku doonayaa; ii hagaaji arrimahayga oo dhan, hana ii dayn nafsaddayda xataa il-biriqsi.",
+src:"al-Hakim"},
+{l:"Asbahna … rabbil-'alamin",n:1,
+ar:"أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَٰذَا الْيَوْمِ: فَتْحَهُ، وَنَصْرَهُ، وَنُورَهُ، وَبَرَكَتَهُ، وَهُدَاهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهِ وَشَرِّ مَا بَعْدَهُ",
+tr:"Asbahna wa asbahal-mulku lillahi rabbil-'alamin. Allahumma inni as'aluka khayra hadhal-yawm: fathahu, wa nasrahu, wa nurahu, wa barakatahu, wa hudah, wa a'udhu bika min sharri ma fihi wa sharri ma ba'dah.",
+sv:"Vi har nått morgonen, och herraväldet tillhör Allah, världarnas Herre. O Allah, jag ber Dig om det goda i denna dag: dess framgång, seger, ljus, välsignelse och vägledning. Och jag söker skydd hos Dig mot det onda i den och i det som kommer efter den.",
+so:"Waxaan gallay subaxa, xukunkuna waa Allaah ka, Rabbiga caalamka. Ilaahayow, waxaan ku weydiisanayaa khayrka maalintan: furashadeeda, guusheeda, nuurkeeda, barakadeeda iyo hanuunkeeda; waxaanan kaa magan galayaa sharka ku jira iyo sharka ka dambeeya.",
+src:"Abu Dawud"},
+{l:"'Ala fitratil-islam",n:1,
+ar:"أَصْبَحْنَا عَلَىٰ فِطْرَةِ الْإِسْلَامِ، وَعَلَىٰ كَلِمَةِ الْإِخْلَاصِ، وَعَلَىٰ دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَىٰ مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفًا مُسْلِمًا وَمَا كَانَ مِنَ الْمُشْرِكِينَ",
+tr:"Asbahna 'ala fitratil-islam, wa 'ala kalimatil-ikhlas, wa 'ala dini nabiyyina Muhammadin ﷺ, wa 'ala millati abina Ibrahim, hanifan musliman wa ma kana minal-mushrikin.",
+sv:"Vi har nått morgonen på islams naturliga väg, på den uppriktiga trosbekännelsen, på vår profet Muhammads ﷺ religion och på vår fader Ibrahims tro – han som var rättrogen, muslim, och inte hörde till avgudadyrkarna.",
+so:"Waxaan gallay subaxa annagoo ku sugan fidrada Islaamka, ereyga ikhlaaska, diinta Nabigeen Muxammad ﷺ, iyo millada aabbeheen Ibraahiim, oo ahaa xaniif muslim ah, oo aan ka mid ahayn mushrikiinta.",
+src:"Ahmad"},
+{l:"Subhanallahi wa bihamdih",n:100,
+ar:"سُبْحَانَ اللهِ وَبِحَمْدِهِ",
+tr:"Subhanallahi wa bihamdih.",
+sv:"Ära vare Allah, och all lov tillkommer Honom.",
+so:"Allaah waa ka nasahan yahay wax kasta oo aan ku habboonayn, mahadna isaga ayaa iska leh.",
+f:["Den som säger det hundra gånger får sina synder förlåtna, även om de är som havets skum.","Qofkii yidhaahda boqol jeer waa loo dhaafaa dembiyadiisa, xataa haddii ay la mid yihiin xumbada badda."],src:"Muslim"},
+{l:"La ilaha illallahu wahdah",n:10,
+ar:"لَا إِلَٰهَ إِلَّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+tr:"La ilaha illallahu wahdahu la sharika lah, lahul-mulku wa lahul-hamd, wa huwa 'ala kulli shay'in qadir.",
+sv:"Ingen gud finns utom Allah, den Ende utan like. Hans är herraväldet och lovprisningen, och Han har makt över allting.",
+so:"Ma jiro ilaah xaq lagu caabudo Allaah mooyee, isagoo kali ah oo aan shariig lahayn. Isaga ayaa iska leh xukunka iyo mahadda, wax walbana wuu karaa.",
+f:["Tio gånger på morgonen. Den som säger det hundra gånger under dagen får belöning som för att ha frigjort tio slavar.","Toban jeer subaxdii. Qofkii yidhaahda boqol jeer maalintii wuxuu helayaa ajar la mid ah xoraynta toban addoon."],src:"an-Nasa'i · al-Bukhari · Muslim"},
+{l:"'Adada khalqih",n:3,
+ar:"سُبْحَانَ اللهِ وَبِحَمْدِهِ، عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ",
+tr:"Subhanallahi wa bihamdih, 'adada khalqih, wa rida nafsih, wa zinata 'arshih, wa midada kalimatih.",
+sv:"Ära vare Allah och all lov tillkommer Honom – lika många gånger som Hans skapelse, så mycket som behagar Honom, lika tungt som Hans tron och lika mycket som bläcket till Hans ord.",
+so:"Allaah waa ka nasahan yahay wax kasta oo aan ku habboonayn, mahadna isaga ayaa iska leh – tirada makhluuqaadkiisa, inta uu ku raalli yahay, miisaanka Carshigiisa, iyo xaddiga khadka ereyadiisa.",
+src:"Muslim"},
+{l:"'Ilman nafi'a",n:1,
+ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",
+tr:"Allahumma inni as'aluka 'ilman nafi'a, wa rizqan tayyiba, wa 'amalan mutaqabbala.",
+sv:"O Allah, jag ber Dig om nyttig kunskap, god försörjning och handlingar som blir accepterade.",
+so:"Ilaahayow, waxaan ku weydiisanayaa cilmi anfaca, risiq wanaagsan, iyo camal la aqbalo.",
+f:["Läses efter fajr-bönen.","Waxaa la akhriyaa salaadda subax (fajarka) kadib."],src:"Ibn Majah"},
+{l:"Astaghfirullah",n:100,
+ar:"أَسْتَغْفِرُ اللهَ وَأَتُوبُ إِلَيْهِ",
+tr:"Astaghfirullaha wa atubu ilayh.",
+sv:"Jag ber Allah om förlåtelse och vänder mig till Honom i ånger.",
+so:"Waxaan Allaah ka dalbanayaa dembi dhaaf, waanan u toobad keenayaa.",
+src:"al-Bukhari · Muslim"},
+{l:"Salawat över Profeten ﷺ",n:10,
+ar:"اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَىٰ نَبِيِّنَا مُحَمَّدٍ",
+tr:"Allahumma salli wa sallim 'ala nabiyyina Muhammad.",
+sv:"O Allah, sänd Din välsignelse och frid över vår profet Muhammad.",
+so:"Ilaahayow, salaad iyo nabadgelyo ku yeel Nabigeen Muxammad.",
+f:["Den som ber om välsignelser över Profeten tio gånger på morgonen får hans förbön på Domedagen.","Qofkii toban jeer subaxdii salaad ku dhaha Nabiga ﷺ wuxuu helayaa shafeecadiisa Maalinta Qiyaame."],src:"at-Tabarani"}
+];
+
+const $=id=>document.getElementById(id), N=D.length;
+const PT_SRC="https://alrahmaborlange.se/prayer-times",PT_NAMES=["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+const PT={"2026-12":["05:54 11:52 12:52 15:04 17:23", "05:56 11:53 12:51 15:03 17:23", "05:57 11:53 12:50 15:02 17:22", "05:59 11:53 12:50 15:01 17:21", "06:00 11:54 12:49 15:00 17:21", "06:01 11:54 12:49 14:59 17:20", "06:02 11:55 12:48 14:58 17:20", "06:04 11:55 12:48 14:57 17:19", "06:05 11:55 12:48 14:56 17:19", "06:06 11:56 12:47 14:55 17:19", "06:07 11:56 12:47 14:55 17:19", "06:08 11:57 12:47 14:54 17:19", "06:09 11:57 12:47 14:54 17:19", "06:10 11:58 12:47 14:54 17:19", "06:11 11:58 12:47 14:54 17:19", "06:12 11:59 12:47 14:53 17:19", "06:12 11:59 12:47 14:53 17:19", "06:13 12:00 12:48 14:54 17:19", "06:14 12:00 12:48 14:54 17:19", "06:14 12:01 12:48 14:54 17:20", "06:15 12:01 12:49 14:54 17:20", "06:16 12:02 12:49 14:55 17:21", "06:16 12:02 12:50 14:56 17:21", "06:16 12:03 12:50 14:56 17:22", "06:17 12:03 12:51 14:57 17:23", "06:17 12:04 12:52 14:58 17:23", "06:17 12:04 12:53 14:59 17:24", "06:17 12:05 12:53 15:00 17:25", "06:17 12:05 12:54 15:01 17:26", "06:17 12:06 12:55 15:02 17:27", "06:17 12:06 12:56 15:04 17:28"]};
+const ptToday=(d=new Date())=>{const m=PT[d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")];return m&&m[d.getDate()-1]?m[d.getDate()-1].split(" "):null};
+const ptNext=(d=new Date())=>{const t=ptToday(d);if(!t)return null;const now=d.getHours()*60+d.getMinutes();for(let i=0;i<5;i++){const[h,m]=t[i].split(":").map(Number);if(h*60+m>now)return{i,mins:h*60+m-now}}return{i:-1,mins:0}};
+const ptIn=n=>n>=60?Math.floor(n/60)+" h "+(n%60)+" min":n+" min";
+function ptUI(){const t=ptToday(),nx=ptNext(),el=$("pt");if(!el)return;
+  if(!t){el.innerHTML='<p class="ptmiss">Schemat för den här månaden är inte inlagt ännu.</p>';return}
+  el.innerHTML=PT_NAMES.map((n,i)=>`<div class="ptc${nx&&nx.i===i?" nx":""}"><span>${n}</span><b>${t[i]}</b></div>`).join("");
+  $("ptnext").textContent=nx&&nx.i>=0?PT_NAMES[nx.i]+" om "+ptIn(nx.mins):"Alla dagens böner har passerat"}
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let S=Object.assign({lang:"both",tr:true,auto:true,size:30,fab:60,fabOn:true,rate:1,qari:"h"},load("adhkar-set",{}));if(S.lang==="en")S.lang="so";
+let P=load("adhkar-prog",null);
+if(!P||P.day!==today())P={day:today(),i:0,c:{},d:[]};
+let cur=Math.min(P.i||0,N-1);
+const times=n=>n===1?"1 gång":n+" gånger";
+const isDone=i=>P.d.includes(i);
+
+/* Lyssna: Koranverser med ordmarkering. Ljudfiler i a/h (Husary al-Muallim) och a/a (Alafasy), ordtider i TM (hundradels sekunder, start/slut per ord) */
+const TM={"h":{"1:1":[0,82,83,152,153,279,280,424],"2:255":[35,146,147,338,339,434,435,547,548,625,1050,1165,1166,1350,1805,1852,1853,2013,2014,2166,2167,2244,2245,2365,2940,3007,3008,3056,3057,3085,3086,3283,3284,3366,3367,3403,3404,3525,4135,4223,4224,4253,4254,4368,4369,4471,4472,4824,4825,4881,4882,5010,5615,5703,5704,5757,5758,5836,5837,6017,6018,6104,6105,6255,6845,6915,6916,7080,7081,7269,7270,7304,7305,7569,7570,7690,7691,7776,7777,8015,8615,8683,8684,8835,8836,9047,9048,9190,9740,9806,9807,9971,9972,10180,10555,10615,10616,10742,10743,10899],"112:1":[15,71,72,117,118,245,246,315],"112:2":[0,158,159,301],"112:3":[25,63,64,164,165,249,250,358],"112:4":[15,75,76,148,149,271,272,398,399,479],"113:1":[20,65,66,188,189,314,315,413],"113:2":[0,118,119,225,226,285,286,379],"113:3":[30,131,132,221,222,384,385,487,488,573],"113:4":[25,121,122,232,233,503,504,537,538,642],"113:5":[25,123,124,219,220,367,368,461,462,555],"114:1":[25,69,70,183,184,305,306,482],"114:2":[25,114,115,286],"114:3":[4,130,131,310],"114:4":[15,101,102,201,202,391,392,637],"114:5":[15,157,158,311,312,375,376,513,514,685],"114:6":[25,56,57,246,247,480]},"a":{"1:1":[6,61,62,131,132,245,246,597],"2:255":[4,98,99,104,105,345,346,420,421,458,459,534,535,810,811,839,840,953,954,1081,1082,1146,1147,1388,1389,1445,1446,1474,1475,1495,1496,1632,1633,1682,1683,1707,1708,1830,1831,1922,1923,1944,1945,2026,2027,2103,2104,2379,2380,2451,2452,2591,2592,2663,2664,2698,2699,2757,2758,2868,2869,2918,2919,3022,3023,3079,3080,3195,3196,3319,3320,3372,3373,3632,3633,3710,3711,3769,3770,4007,4008,4061,4062,4177,4178,4317,4318,4458,4459,4505,4506,4622,4623,4790,4791,4845,4846,4941,4942,5159],"112:1":[3,39,40,79,80,164,165,230],"112:2":[4,98,99,185],"112:3":[6,39,40,100,101,172,173,249],"112:4":[3,65,66,113,114,204,205,295,296,357],"113:1":[3,34,35,120,121,208,209,287],"113:2":[3,130,131,202,203,237,238,306],"113:3":[3,141,142,210,211,319,320,382,383,447],"113:4":[3,140,141,214,215,436,437,459,460,546],"113:5":[3,127,128,192,193,307,308,364,365,433],"114:1":[3,33,34,115,116,205,206,583],"114:2":[3,61,62,490],"114:3":[3,84,85,499],"114:4":[7,138,139,207,208,334,335,751],"114:5":[3,106,107,208,209,246,247,346,347,779],"114:6":[10,38,39,258,259,712]}};
+const ays=(s,n)=>Array.from({length:n},(_,j)=>s+":"+(j+1));
+const QS=[["2:255"],["1:1",...ays(112,4)],["1:1",...ays(113,5)],["1:1",...ays(114,6)]];
+/* korten 5–24: Hisn al-Muslim nr 77–98 från hisnmuslim.com (Hamad al-Duraihem), filer i a/d */
+const DN=[0,0,0,0,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,94,95,96,98];DN.forEach((n,i)=>{if(n)QS[i]=["d:"+n]});
+function arHTML(i){
+  const x=D[i],q=QS[i];if(!q||q[0][0]==="d")return x.ar;
+  const L=x.ar.split("\n");
+  const wrap=(text,keys)=>{let k=0,w=0;return text.split(" ").map(t=>{
+    if(/^﴿.*﴾$/.test(t)){k++;w=0;return t}
+    if(/^[ۖ-ۜ]$/.test(t))return t;
+    const key=keys[k];if(!key)return t;
+    return `<span class="w" data-k="${key}" data-w="${w++}">${t}</span>`}).join(" ")};
+  return (i===0?L[0]:wrap(L[0],["1:1"]))+"\n"+wrap(L[1],i===0?q:q.slice(1));
+}
+const lisHTML=i=>`<div class="lis"><button class="lb" data-i="${i}"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Lyssna</span></button><button class="sp" data-i="${i}" aria-label="Uppläsningens hastighet, tryck för att ändra">${fmtR(S.rate)}</button><span class="lh">${QS[i][0][0]==="d"?"Uppläsning: Hamad al-Duraihem":"Tryck på ett ord för att höra det"}</span></div>`;
+/* adhkar-korten 5–24: länk till rätt lektion i Hisn al-Muslim på binwahaf.com (tills vi fått lov att lägga in ljudet) */
+const BW=[0,0,0,0,1117,1118,1119,1120,1121,1122,1123,1124,1125,1126,1127,1128,1129,1130,1131,1132,1134,1135,1136,1138];
+const bwHTML=i=>`<div class="lis"><a class="lb" href="https://binwahaf.com/ar/audio-book-lesson/${BW[i]}/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span>Lyssna på binwahaf.com</span></a><span class="lh">Öppnas på deras sajt</span></div>`;
+const au=new Audio();au.preload="auto";
+let PL=null,ticking=false;
+const RATES=[0.5,0.75,1,1.25],fmtR=r=>String(r).replace(".",",")+"×";
+const IC_PLAY='<path d="M8 5v14l11-7z"/>',IC_PAUSE='<path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/>';
+function setR(r){S.rate=r;au.defaultPlaybackRate=r;au.playbackRate=r;document.querySelectorAll(".sp").forEach(b=>b.textContent=fmtR(r));save("adhkar-set",S);if(typeof syncSet==="function")syncSet()}
+function cycleR(){const n=RATES.find(r=>r>S.rate+.001);setR(n===undefined?RATES[0]:n)}
+const asrc=k=>{const[s,a]=k.split(":");if(s==="d")return "a/d/"+a+".mp3";return "a/"+S.qari+"/"+s.padStart(3,"0")+a.padStart(3,"0")+".mp3"};
+function hl(k,w){document.querySelectorAll(".ar .w.on").forEach(e=>e.classList.remove("on"));if(k==null||!PL)return;const c=$("c"+PL.i);const r=c&&c.querySelectorAll(`.w[data-k="${k}"]`);if(r&&r[w])r[w].classList.add("on")}
+function lbUI(){document.querySelectorAll("button.lb").forEach(b=>{const mine=!!(PL&&!PL.word&&+b.dataset.i===PL.i),me=mine&&!au.paused;b.classList.toggle("on",me);b.querySelector("span").textContent=me?"Pausa":(mine?"Fortsätt":"Lyssna");const sv=b.querySelector("svg");if(sv)sv.innerHTML=me?IC_PAUSE:IC_PLAY;b.setAttribute("aria-label",me?"Pausa uppläsningen":"Spela uppläsningen")})}
+function stopA(){try{au.pause()}catch(e){}PL=null;hl(null);lbUI()}
+function playK(k,t0){
+  const s=asrc(k);if(au.getAttribute("src")!==s)au.src=s;
+  au.defaultPlaybackRate=S.rate;au.playbackRate=S.rate;
+  if(t0>0){if(au.readyState>=1){au.currentTime=t0}else{au.muted=true;au.addEventListener("loadedmetadata",()=>{au.currentTime=t0;au.addEventListener("seeked",()=>{au.muted=false},{once:true})},{once:true})}}
+  else if(au.readyState>=1)au.currentTime=0;
+  const p=au.play();tick();return p&&p.catch?p:Promise.resolve();
+}
+au.addEventListener("playing",()=>{au.playbackRate=S.rate;lbUI()});
+au.addEventListener("pause",lbUI);
+au.addEventListener("ended",()=>{if(!PL)return;if(PL.word){stopA();return}PL.n++;const q=QS[PL.i];if(PL.n<q.length)playK(q[PL.n],0).catch(stopA);else stopA()});
+function playCard(i){
+  if(PL&&PL.i===i&&!PL.word){if(au.paused)au.play().catch(()=>{});else au.pause();return}
+  stopA();PL={i,n:0,word:null};playK(QS[i][0],0).catch(stopA);lbUI();
+}
+function playWord(i,k,w){
+  stopA();const t=TM[S.qari][k];if(!t)return;
+  PL={i,n:0,word:{k,w,end:t[w*2+1]/100+.08}};hl(k,w);playK(k,t[w*2]/100).catch(stopA);
+}
+function tick(){
+  if(ticking)return;ticking=true;
+  const f=()=>{if(!PL){ticking=false;return}
+    if(PL.word){if(!au.paused&&!au.muted&&au.currentTime>=PL.word.end){stopA();ticking=false;return}}
+    else{const k=QS[PL.i][PL.n],a=TM[S.qari][k],t=au.currentTime*100;let w=-1;if(a)for(let j=0;j<a.length;j+=2)if(t>=a[j]&&t<a[j+1]+12){w=j/2;break}hl(w<0?null:k,w)}
+    requestAnimationFrame(f)};
+  requestAnimationFrame(f);
+}
+$("track").addEventListener("click",e=>{if(e.target.closest(".sp")){cycleR();return}const b=e.target.closest("button.lb");if(b){playCard(+b.dataset.i);return}const w=e.target.closest(".w");if(w){const c=w.closest(".card");if(c)playWord(+c.id.slice(1),w.dataset.k,+w.dataset.w)}});
+function slides(){
+  stopA();
+  $("track").innerHTML=D.map((x,i)=>`<section class="slide" aria-label="${i+1} av ${N}"><article class="card${isDone(i)?" done":""}" id="c${i}">
+  <span class="chk" aria-hidden="true">✓</span>
+  <div class="lbl">${x.l} · ${times(x.n)}</div>
+  <p class="ar" dir="rtl" lang="ar">${arHTML(i)}</p>${QS[i]?lisHTML(i):BW[i]?bwHTML(i):""}
+  <p class="tr">${x.tr}</p>
+  ${S.lang!=="so"?`<p class="t">${S.lang==="both"?"<b>Svenska</b>":""}${x.sv}</p>`:""}
+  ${S.lang!=="sv"?`<p class="t" lang="so">${S.lang==="both"?"<b>Soomaali</b>":""}${x.so}</p>`:""}
+  ${x.f?`<div class="fd"><b>${S.lang==="so"?"Fadliga":"Fördel"}: </b>${S.lang==="so"?x.f[1]:x.f[0]}</div>`:""}
+  <div class="src">${x.src}</div></article></section>`).join("");
+  document.documentElement.style.setProperty("--ars",S.size+"px");
+  $("track").classList.toggle("hide-tr",!S.tr);
+}
+function ui(){
+  if(PL&&PL.i!==cur)stopA();
+  const x=D[cur],c=P.c[cur]||0,dn=isDone(cur);
+  $("pos").textContent=(cur+1)+" av "+N;
+  $("pdot").classList.toggle("on",dn);
+  $("prev").disabled=cur===0;$("next").disabled=cur===N-1;
+  $("barI").style.width=(P.d.length/N*100)+"%";
+  $("sub").textContent=P.d.length+" av "+N+" lästa idag";
+  const shown=c;
+  $("fabT").textContent=x.n===1?(dn?"✓":"1×"):Math.min(shown,x.n)+"/"+x.n;
+  $("fabP").style.strokeDashoffset=100-Math.min(shown/x.n,1)*100;
+  $("fab").classList.toggle("done",c>=x.n);$("fab").hidden=!S.fabOn;$("fab").setAttribute("aria-label","Räkna, "+Math.min(shown,x.n)+" av "+x.n);
+  $("read").classList.toggle("on",dn);
+  $("readT").textContent=dn?"Läst":"Markera läst";
+  for(let i=0;i<N;i++){const el=$("c"+i);if(el)el.classList.toggle("done",isDone(i))}
+  P.i=cur;save("adhkar-prog",P);
+}
+function go(i,smooth=true){
+  cur=Math.max(0,Math.min(N-1,i));
+  const t=$("track");t.scrollTo({left:cur*t.clientWidth,behavior:smooth?"smooth":"auto"});
+  const sl=t.children[cur];if(sl)sl.scrollTop=0;
+  ui();
+}
+function finish(i){
+  if(!isDone(i))P.d.push(i);
+  ui();
+  if(P.d.length===N){setTimeout(()=>openS("ovS"),500);return}
+  if(S.auto&&i===cur&&i<N-1)setTimeout(()=>{if(cur===i)go(i+1)},450);
+}
+/* haptik: Vibration API på Android, dolt reglage (input switch) ger haptik i iOS Safari 18+ */
+const hap=(()=>{let l=null;
+  const mk=()=>{l=document.createElement("label");l.setAttribute("aria-hidden","true");l.style.cssText="position:fixed;right:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;z-index:-1";const i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");i.tabIndex=-1;i.addEventListener("focus",()=>i.blur());l.appendChild(i);document.body.appendChild(l)};
+  return(p=10)=>{try{if(navigator.vibrate&&navigator.vibrate(p))return}catch(e){}try{if(!l)mk();l.click()}catch(e){}}})();
+function doCount(){
+  const x=D[cur],c=P.c[cur]||0;
+  if(c>=x.n)return;
+  P.c[cur]=c+1;
+  if(P.c[cur]>=x.n)try{navigator.vibrate&&navigator.vibrate([0,60,40,60])}catch(e){}
+  ui();
+}
+/* flytande knapp: tryck = räkna, dra = flytta; platsen sparas */
+{
+  const f=$("fab");let pos=load("adhkar-fab",null),drag=null,idleT,lastMoved=false;
+  /* haptiken måste starta i ett riktigt klick (iOS kräver en användargest) */
+  f.addEventListener("click",e=>{e.preventDefault();if(lastMoved){lastMoved=false;return}hap(12)});
+  const size=()=>f.offsetWidth||S.fab;
+  const place=(x,y)=>{const s=size(),m=6,W=innerWidth,H=innerHeight;x=Math.max(m,Math.min(W-s-m,x));y=Math.max(m,Math.min(H-s-m,y));f.style.setProperty("--pos",`translate(${x}px,${y}px)`);f.style.transform=`translate(${x}px,${y}px)`;return[x,y]};
+  const restore=()=>{const s=size();const fx=pos?pos[0]:1,fy=pos?pos[1]:.62;place(fx*(innerWidth-s),fy*(innerHeight-s))};
+  const wake=()=>{f.classList.remove("idle");clearTimeout(idleT);idleT=setTimeout(()=>f.classList.add("idle"),3500)};
+  const setSize=v=>{f.style.setProperty("--fab",v+"px");requestAnimationFrame(restore)};
+  setSize(S.fab);wake();
+  f.addEventListener("pointerdown",e=>{e.preventDefault();f.setPointerCapture(e.pointerId);const m=f.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);drag={sx:e.clientX,sy:e.clientY,ox:m?+m[1]:0,oy:m?+m[2]:0,moved:false};wake()});
+  f.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(!drag.moved&&Math.hypot(dx,dy)>8){drag.moved=true;f.classList.add("drag")}if(drag.moved)place(drag.ox+dx,drag.oy+dy)});
+  const end=e=>{if(!drag)return;const d=drag;drag=null;f.classList.remove("drag");
+    if(d.moved){const m=f.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);const s=size();pos=[+m[1]/Math.max(1,innerWidth-s),+m[2]/Math.max(1,innerHeight-s)];save("adhkar-fab",pos)}
+    else if(e.type==="pointerup"){f.classList.add("tap");setTimeout(()=>f.classList.remove("tap"),120);doCount()}
+    lastMoved=d.moved;
+    wake()};
+  f.addEventListener("pointerup",end);f.addEventListener("pointercancel",end);
+  f.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doCount();hap(12)}});
+  addEventListener("resize",restore);
+  $("fsize").addEventListener("input",e=>{S.fab=+e.target.value;setSize(S.fab);save("adhkar-set",S)});
+  $("fpos").addEventListener("click",()=>{pos=null;try{localStorage.removeItem("adhkar-fab")}catch(e){}restore();wake()});
+}
+$("read").addEventListener("click",()=>{
+  if(isDone(cur)){P.d=P.d.filter(v=>v!==cur);ui()}
+  else finish(cur);
+});
+$("prev").addEventListener("click",()=>go(cur-1));
+$("next").addEventListener("click",()=>go(cur+1));
+let st;
+$("track").addEventListener("scroll",()=>{clearTimeout(st);st=setTimeout(()=>{const t=$("track"),i=Math.round(t.scrollLeft/t.clientWidth);if(i!==cur){cur=i;ui()}},90)},{passive:true});
+addEventListener("resize",()=>go(cur,false));
+addEventListener("keydown",e=>{if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1);if(e.key===" "&&e.target===document.body){e.preventDefault();doCount()}});
+
+function openS(id){
+  if(id==="ovS")list();
+  $(id).classList.add("on");$("scrim").classList.add("on");
+}
+function closeS(){document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("on"));$("scrim").classList.remove("on")}
+$("scrim").addEventListener("click",closeS);
+$("setBtn").addEventListener("click",()=>{syncSet();openS("setS")});
+$("ovBtn").addEventListener("click",()=>openS("ovS"));
+$("pill").addEventListener("click",()=>openS("ovS"));
+function list(){
+  const all=P.d.length===N;$("fin").hidden=!all;$("ovH").textContent=all?"Gå igenom igen":"Översikt · "+P.d.length+" av "+N+" lästa";
+  $("list").innerHTML=D.map((x,i)=>`<button class="it${isDone(i)?" dn":""}${i===cur?" cur":""}" data-i="${i}"><span class="n">${isDone(i)?"✓":i+1}</span><span class="x">${x.l}<small>${x.src}</small></span><span class="r">${x.n}×</span></button>`).join("");
+}
+$("list").addEventListener("click",e=>{const b=e.target.closest(".it");if(!b)return;closeS();setTimeout(()=>go(+b.dataset.i),60)});
+function syncSet(){
+  document.querySelectorAll("#lang button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.lang));
+  document.querySelectorAll("#rate button").forEach(b=>b.classList.toggle("on",+b.dataset.v===S.rate));document.querySelectorAll("#qari button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.qari));
+  $("swTr").classList.toggle("on",S.tr);$("swAuto").classList.toggle("on",S.auto);$("swFab").classList.toggle("on",S.fabOn);$("size").value=S.size;$("fsize").value=S.fab;
+}
+function apply(){save("adhkar-set",S);syncSet();slides();go(cur,false)}
+$("lang").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.lang=b.dataset.v;apply()}});
+$("swTr").addEventListener("click",()=>{S.tr=!S.tr;apply()});
+$("swAuto").addEventListener("click",()=>{S.auto=!S.auto;syncSet();save("adhkar-set",S)});
+$("swFab").addEventListener("click",()=>{S.fabOn=!S.fabOn;syncSet();save("adhkar-set",S);ui()});
+$("size").addEventListener("input",e=>{S.size=+e.target.value;document.documentElement.style.setProperty("--ars",S.size+"px");save("adhkar-set",S)});
+$("rate").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setR(+b.dataset.v)});
+$("qari").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.qari=b.dataset.v;stopA();syncSet();save("adhkar-set",S)}});
+$("reset").addEventListener("click",()=>{P={day:today(),i:0,c:{},d:[]};closeS();slides();go(0,false)});
+
+slides();requestAnimationFrame(()=>go(cur,false));
+
+function homeUI(){
+  const k=P.d.length;
+  $("hbar").style.width=(k/N*100)+"%";
+  $("hstat").textContent=k===N?"Alla "+N+" lästa idag – alhamdulillah":k+" av "+N+" lästa idag";
+  $("go").textContent=k===0?"Börja":k===N?"Läs igen":"Fortsätt från kort "+(cur+1);
+  try{const d=new Date().toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"});$("hdate").textContent=d.charAt(0).toUpperCase()+d.slice(1)+" · från fajr till soluppgång"}catch(e){}
+}
+function showHome(){homeUI();ptUI();$("home").classList.remove("off");const v=$("gv");if(v&&!matchMedia("(prefers-reduced-motion: reduce)").matches)v.play().catch(()=>{})}
+$("go").addEventListener("click",()=>{$("home").classList.add("off");setTimeout(()=>{const v=$("gv");v&&v.pause()},500);if(P.d.length===N)go(0,false)});
+document.querySelector(".ttl").addEventListener("click",showHome);
+if(matchMedia("(prefers-reduced-motion: reduce)").matches){try{$("gv").removeAttribute("autoplay");$("gv").pause()}catch(e){}}
+showHome();
+setInterval(()=>{if(!$("home").classList.contains("off"))ptUI()},30000);
+
+const loadJS=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+let M=null;
+function openMosque(){
+  $("mosq").classList.remove("off");
+  if(M){M.run();return}
+  M={run(){}};
+  loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
+  .then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"))
+  .then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"))
+  .then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"))
+  .then(()=>(document.fonts?document.fonts.ready:Promise.resolve()))
+  .then(buildMosque)
+  .catch(()=>{$("mload").textContent="3D-modellen kunde inte laddas. Kontrollera anslutningen och försök igen.";M=null});
+}
+function closeMosque(){$("mosq").classList.add("off");if(M&&M.stop)M.stop()}
+$("tabM").addEventListener("click",openMosque);
+$("mBack").addEventListener("click",closeMosque);
+
+function buildMosque(){
+  const T=THREE,box=$("m3");
+  /* bred sal: qiblaväggen är långväggen (x), djupet (z) är kortare */
+  const W=24,D=14,H=2.95,qz=-D/2,bz=D/2,lx=-W/2,rx=W/2,SOF=.42;
+  const mobile=Math.min(innerWidth,innerHeight)<700;
+  const r=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+  r.setPixelRatio(Math.min(devicePixelRatio||1,2.5));
+  r.outputEncoding=T.sRGBEncoding;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.95;
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.shadowMap.autoUpdate=false;
+  box.prepend(r.domElement);
+  const sc=new T.Scene();sc.background=new T.Color("#0a1f1e");
+  const pm=new T.PMREMGenerator(r);sc.environment=pm.fromScene(new T.RoomEnvironment(),.04).texture;
+  const cam=new T.PerspectiveCamera(62,1,.05,200);
+  const ctl=new T.OrbitControls(cam,r.domElement);
+  ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.minDistance=.3;ctl.maxDistance=60;ctl.maxPolarAngle=Math.PI*.49;ctl.autoRotateSpeed=.5;ctl.rotateSpeed=.7;
+
+  /* ljus: svalt LED-ljus från taket, dagsljus från sidofönstren */
+  sc.add(new T.HemisphereLight("#f7fbff","#6a6a62",.42));
+  const top=new T.DirectionalLight("#f4f8ff",.8);top.position.set(1,16,8);top.target.position.set(5,0,2.3);sc.add(top.target);top.castShadow=true;
+  top.shadow.mapSize.set(mobile?2048:4096,mobile?2048:4096);
+  Object.assign(top.shadow.camera,{left:-19,right:19,top:13,bottom:-13,near:1,far:45});top.shadow.bias=-.0004;top.shadow.radius=4;sc.add(top);
+  const day=new T.DirectionalLight("#e6f0ff",.35);day.position.set(-14,3,2);sc.add(day);
+  const mihL=new T.SpotLight("#ffe7c2",1.1,6,Math.PI/5,.5,1.5);mihL.position.set(-.6,H-.6,qz+2.4);mihL.target.position.set(-.6,1,qz+.6);sc.add(mihL,mihL.target);
+
+  /* hjälpare */
+  const rnd=(a,b)=>a+Math.random()*(b-a);
+  const cv=(w,hh,f,rep)=>{const c=document.createElement("canvas");c.width=w;c.height=hh;f(c.getContext("2d"),w,hh);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=r.capabilities.getMaxAnisotropy();if(rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t};
+  const std=o=>new T.MeshStandardMaterial(Object.assign({roughness:.8,metalness:0,envMapIntensity:.32},o));
+  const roof=new T.Group();sc.add(roof);let tgt=sc;
+  const add=(g,m,x,y,z,o={})=>{const s=new T.Mesh(g,m);s.position.set(x,y,z);if(o.ry)s.rotation.y=o.ry;if(o.rx)s.rotation.x=o.rx;if(o.rz)s.rotation.z=o.rz;s.castShadow=o.cast!==false;s.receiveShadow=true;(o.to||tgt).add(s);return s};
+  const grp=(x,y,z,ry=0,to=sc)=>{const g=new T.Group();g.position.set(x,y,z);g.rotation.y=ry;to.add(g);return g};
+  const Bx=(w,h,d)=>new T.BoxGeometry(w,h,d);
+
+  /* material */
+  const slatTex=(len)=>cv(256,64,(g,w,hh)=>{g.fillStyle="#2f2119";g.fillRect(0,0,w,hh);for(let x=0;x<w;x+=16){const gr=g.createLinearGradient(x,0,x+11,0);gr.addColorStop(0,"#4a3427");gr.addColorStop(.5,"#6b4d39");gr.addColorStop(1,"#4a3427");g.fillStyle=gr;g.fillRect(x+2,0,11,hh)}},[len/.72,1]);
+  const white=std({color:"#f4f4f1",roughness:.6}),wallM=std({color:"#f3f3ef",roughness:.92}),greyM=std({color:"#cfd2d3",roughness:.5,metalness:.2});
+  const black=std({color:"#191919",roughness:.4,metalness:.3}),redDuct=std({color:"#86141a",roughness:.9});
+  const birch=std({color:"#d9a960",roughness:.45}),lightWood=std({color:"#c99a63",roughness:.5});
+  const glassBlue=new T.MeshBasicMaterial({color:"#8fc4ec"});
+
+  /* matta: djupgrön med vita flätade radlinjer längs qiblaväggen */
+  const CR=1.25;
+  const pile=(g,w,hh)=>{for(let i=0;i<16000;i++){g.fillStyle=Math.random()<.5?"rgba(4,30,20,.16)":"rgba(60,140,100,.09)";g.fillRect(rnd(0,w),rnd(0,hh),rnd(1,3),rnd(1,3))}
+    for(let i=0;i<160;i++){g.fillStyle=Math.random()<.5?"rgba(3,28,18,.10)":"rgba(50,130,90,.07)";g.beginPath();g.ellipse(rnd(0,w),rnd(0,hh),rnd(10,40),rnd(8,24),rnd(0,3),0,7);g.fill()}};
+  const carpet=cv(1024,1024,(g,w,hh)=>{const bg="#0f4a33",fg="#ece7da";g.fillStyle=bg;g.fillRect(0,0,w,hh);pile(g,w,hh);
+    const y0=40,bh=104,mid=y0+bh/2;g.fillStyle=fg;g.fillRect(0,y0,w,bh);g.fillStyle=bg;g.fillRect(0,y0+10,w,5);g.fillRect(0,y0+bh-15,w,5);
+    /* flätmönster: kedjelänkar */
+    const per=88;g.lineWidth=11;g.strokeStyle=bg;g.lineJoin="round";
+    for(let x=-per;x<w+per;x+=per){g.beginPath();g.moveTo(x,mid-22);g.lineTo(x+per*.35,mid-22);g.lineTo(x+per*.55,mid+22);g.lineTo(x+per*.9,mid+22);g.stroke();
+      g.beginPath();g.moveTo(x+per*.45,mid-22);g.lineTo(x+per*.8,mid-22);g.lineTo(x+per,mid+22);g.lineTo(x+per*1.35,mid+22);g.stroke()}
+    g.lineWidth=3;g.strokeStyle=fg;for(let x=-per;x<w+per;x+=per){g.beginPath();g.moveTo(x+per*.35,mid-22);g.lineTo(x+per*.55,mid+22);g.stroke()}
+    g.globalAlpha=.45;pile(g,w,200);g.globalAlpha=1},[W/CR,D/CR]);
+  carpet.offset.set(0,.35);
+  add(new T.PlaneGeometry(W,D),std({map:carpet,roughness:1}),0,0,0,{rx:-Math.PI/2,cast:false});
+
+  /* väggar: vit puts, mörk ribbpanel nedtill */
+  const wall=(w,x,z,ry)=>{add(new T.PlaneGeometry(w,H),wallM,x,H/2,z,{ry,cast:false});
+    const p=add(Bx(w,.98,.03),std({map:slatTex(w),roughness:.6}),x,.49,z,{ry,cast:false});p.translateZ(.016);
+    const cap=add(Bx(w,.03,.05),std({color:"#2a1d15"}),x,.995,z,{ry,cast:false});cap.translateZ(.025)};
+  wall(W,0,qz,0);wall(W,0,bz,Math.PI);wall(D,lx,0,Math.PI/2);
+  const aoT=cv(16,128,(g,w,hh)=>{const gr=g.createLinearGradient(0,0,0,hh);gr.addColorStop(0,"rgba(0,0,0,.42)");gr.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=gr;g.fillRect(0,0,w,hh)});
+  const aoM=new T.MeshBasicMaterial({map:aoT,transparent:true,depthWrite:false});
+  const ao=(w,x,z,ry)=>{const m=add(new T.PlaneGeometry(w,.8),aoM,x,.006,z,{rx:-Math.PI/2,cast:false});m.rotation.order="YXZ";m.rotation.y=ry;m.translateY(-.4)};
+  ao(W,0,qz,0);ao(W,0,bz,Math.PI);ao(D,lx,0,Math.PI/2);ao(D,rx,0,-Math.PI/2);
+
+  /* vita element */
+  const radT=cv(128,64,(g,w,hh)=>{g.fillStyle="#f6f6f3";g.fillRect(0,0,w,hh);g.fillStyle="#d8dad6";for(let x=0;x<w;x+=8)g.fillRect(x,6,2,hh-12)},[1,1]);
+  const radiator=(x,z,ry,w)=>{const t=radT.clone();t.needsUpdate=true;t.wrapS=T.RepeatWrapping;t.repeat.set(w/.4,1);const m=std({map:t,roughness:.4});
+    const g=grp(x,0,z,ry);add(Bx(w,.6,.1),[white,white,white,white,m,white],0,.48,.09,{to:g});add(Bx(.04,.12,.04),greyM,-w/2+.1,.12,.05,{to:g});add(Bx(.04,.12,.04),greyM,w/2-.1,.12,.05,{to:g})};
+
+  /* takets inklädnad längs qiblaväggen */
+  add(Bx(W,SOF,.75),white,0,H-SOF/2,qz+.375,{cast:false});
+  for(let x=-W/2+1.2;x<W/2;x+=1.2)add(Bx(.01,SOF-.04,.01),greyM,x,H-SOF/2,qz+.755,{cast:false});
+
+  /* fönster: vita karmar, frostat blått glas */
+  const win=(x,y,z,ry,w,h,grille)=>{const g=grp(x,y,z,ry);
+    add(new T.PlaneGeometry(w,h),glassBlue,0,0,.02,{to:g,cast:false});
+    if(grille)for(let i=-2;i<=2;i++){add(Bx(.015,h,.01),black,i*w/6,0,.03,{to:g,cast:false});add(Bx(w,.015,.01),black,0,i*h/6,.03,{to:g,cast:false})}
+    const f=.09;add(Bx(w+2*f,f,.12),white,0,h/2+f/2,.05,{to:g});add(Bx(w+2*f,f,.18),white,0,-h/2-f/2,.08,{to:g});
+    for(const s of [-1,1])add(Bx(f,h,.12),white,s*(w/2+f/2),0,.05,{to:g});
+    add(Bx(w+.5,h+.5,.03),std({color:"#e9e9e4"}),0,0,.005,{to:g,cast:false})};
+  /* vänster sidovägg: två stora fönster med element under */
+  for(const z of [-3.6,1.6]){win(lx+.01,1.75,z,Math.PI/2,1.35,1.25);radiator(lx+.01,z,Math.PI/2,1.9)}
+  /* små fönster med galler på qiblaväggen, höger */
+  win(7.2,1.6,qz+.01,0,.55,.75,true);win(11,1.6,qz+.01,0,.55,.75,true);
+
+  /* ===== MIHRAB: ribbklätt block med välvd nisch och upphöjd khutba-öppning ===== */
+  const MX=0,mw=3,md=1.05,mh=H-SOF;
+  const arch=(w,h,rr)=>{const s=new T.Shape();s.moveTo(-w/2,0);s.lineTo(-w/2,h-rr);s.absarc(0,h-rr,w/2,Math.PI,0,true);s.lineTo(w/2,0);s.lineTo(-w/2,0);return s};
+  const slat=std({map:slatTex(mw),roughness:.55}),slatS=std({map:slatTex(md),roughness:.55});
+  const mg=grp(MX,0,qz);
+  /* blockets sidor och front (fronten med två bågöppningar) */
+  add(Bx(.06,mh,md),slatS,-mw/2+.03,mh/2,md/2,{to:mg});add(Bx(.06,mh,md),slatS,mw/2-.03,mh/2,md/2,{to:mg});
+  const front=new T.Shape();front.moveTo(-mw/2,0);front.lineTo(mw/2,0);front.lineTo(mw/2,mh);front.lineTo(-mw/2,mh);front.lineTo(-mw/2,0);
+  const nW=.82,nH=2.12,kW=.82,kY=1.0,kH=1.25;
+  const hole1=new T.Path();hole1.moveTo(-.62-nW/2,0);hole1.lineTo(-.62-nW/2,nH-nW/2);hole1.absarc(-.62,nH-nW/2,nW/2,Math.PI,0,true);hole1.lineTo(-.62+nW/2,0);hole1.lineTo(-.62-nW/2,0);
+  const hole2=new T.Path();hole2.moveTo(.68-kW/2,kY);hole2.lineTo(.68-kW/2,kY+kH-kW/2);hole2.absarc(.68,kY+kH-kW/2,kW/2,Math.PI,0,true);hole2.lineTo(.68+kW/2,kY);hole2.lineTo(.68-kW/2,kY);
+  front.holes.push(hole1,hole2);
+  const fg=new T.ExtrudeGeometry(front,{depth:.06,bevelEnabled:false,curveSegments:32});
+  const slatF=std({map:slatTex(mw),roughness:.55});slatF.map.repeat.set(1/.72,1/mh);slatF.map.offset.set(0,0);
+  {const uv=fg.attributes.uv,pos=fg.attributes.position;for(let i=0;i<uv.count;i++)uv.setXY(i,pos.getX(i)+mw/2,pos.getY(i))}
+  add(fg,slatF,0,0,md-.06,{to:mg});
+  /* nisch (mihrab): ljust trä, välvd, nedsänkt */
+  const nicheM=std({color:"#b98a5c",roughness:.45});
+  const nb=new T.ExtrudeGeometry(arch(nW,nH,nW/2),{depth:.55,bevelEnabled:false,curveSegments:32});
+  const nm=add(nb,std({color:"#a77a4f",roughness:.5,side:T.BackSide}),-.62,0,md-.62,{to:mg,cast:false});
+  add(new T.ShapeGeometry(arch(nW-.02,nH-.01,nW/2-.01),32),nicheM,-.62,0,md-.6,{to:mg,cast:false});
+  const ledT=cv(64,256,(g,w,hh)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,"rgba(255,230,190,0)");gr.addColorStop(.5,"rgba(255,230,190,.55)");gr.addColorStop(1,"rgba(255,230,190,0)");g.fillStyle=gr;g.fillRect(0,0,w,hh)});
+  add(new T.PlaneGeometry(.5,1.8),new T.MeshBasicMaterial({map:ledT,transparent:true,blending:T.AdditiveBlending,depthWrite:false}),-.62,1.1,md-.59,{to:mg,cast:false});
+  /* khutba-öppning: upphöjd plattform, fönster bakom, grönt tyg över kanten */
+  const kd=.7;
+  add(Bx(kW+.04,.06,kd),lightWood,.68,kY-.03,md-kd/2-.03,{to:mg});
+  const kb=new T.ExtrudeGeometry(arch(kW,kH,kW/2),{depth:kd,bevelEnabled:false,curveSegments:32});
+  add(kb,std({color:"#efe9df",roughness:.7,side:T.BackSide}),.68,kY,md-kd-.03,{to:mg,cast:false});
+  win(.68,kY+.62,md-kd-.02,0,.5,.7,true);/* bakre fönstret, i lokala koordinater nedan */
+  sc.children[sc.children.length-1].position.set(MX+.68,kY+.62,qz+md-kd-.01);
+  const cloth=std({color:"#1f5a3a",roughness:.95});
+  add(Bx(.62,.05,.34),cloth,.82,kY+.03,md-.2,{to:mg});add(Bx(.62,.36,.04),cloth,.82,kY-.15,md+.02,{to:mg,rx:.12});
+  /* rock på krok, röd bönematta vid foten */
+  add(new T.CylinderGeometry(.1,.24,1.15,10),std({color:"#3b2116",roughness:.9}),-mw/2-.04+.3,1.25,md+.05,{to:mg});
+  add(new T.SphereGeometry(.03,8,6),std({color:"#888"}),-mw/2+.3,1.85,md+.03,{to:mg,cast:false});
+  add(Bx(.8,.012,.45),std({color:"#b3192b",roughness:.95}),-.2,.006,md+.4,{to:mg,cast:false,ry:.05});
+
+  /* ===== TV-skärmar med bönetider (som på bilden) ===== */
+  const drawTV=(g,w,hh)=>{
+    const now=new Date(),t=ptToday(now),nx=ptNext(now);
+    g.fillStyle="#101512";g.fillRect(0,0,w,hh);
+    const L=w*.52;g.fillStyle="#0b2b1d";g.fillRect(0,0,L,hh);
+    g.fillStyle="#ffffff";g.font="600 34px 'DM Sans', sans-serif";g.textAlign="left";g.fillText("Al-Rahma Borlänge",60,62);
+    g.fillStyle="#cfe3d8";g.font="400 22px 'DM Sans', sans-serif";g.fillText("Bönetider",60,92);
+    g.fillStyle="#ffffff";g.textAlign="center";g.font="700 96px 'DM Sans', sans-serif";g.fillText(String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0"),L/2,200);
+    let ds="";try{ds=now.toLocaleDateString("sv-SE",{weekday:"long",day:"numeric",month:"long"})}catch(e){}
+    g.font="400 24px 'DM Sans', sans-serif";g.fillStyle="#bcd4c6";g.fillText(ds.charAt(0).toUpperCase()+ds.slice(1),L/2,238);
+    g.fillStyle="#1f6b45";g.fillRect(40,268,L-80,42);g.fillStyle="#fff";g.font="600 24px 'DM Sans', sans-serif";g.textAlign="left";g.fillText("Bön",64,297);g.textAlign="right";g.fillText("Adhan",L-64,297);
+    if(t)PT_NAMES.forEach((n,i)=>{const y=362+i*62,hl=nx&&nx.i===i;if(hl){g.fillStyle="rgba(79,195,255,.12)";g.fillRect(40,y-40,L-80,56)}g.fillStyle=hl?"#4fc3ff":"#ffffff";g.font=(hl?"700 ":"500 ")+"34px 'DM Sans', sans-serif";g.textAlign="left";g.fillText(n,64,y);g.textAlign="right";g.fillText(t[i],L-64,y)});
+    else{g.fillStyle="#cfe3d8";g.textAlign="center";g.font="400 26px 'DM Sans', sans-serif";g.fillText("Schemat saknas för månaden",L/2,420)}
+    g.fillStyle="#1f6b45";g.fillRect(0,hh-58,L,58);g.fillStyle="#fff";g.textAlign="left";g.font="600 26px 'DM Sans', sans-serif";
+    g.fillText(nx&&nx.i>=0?PT_NAMES[nx.i]+" Adhan om "+ptIn(nx.mins):"alrahmaborlange.se",60,hh-20);
+    g.fillStyle="#2f9a3e";g.fillRect(L,0,w-L,hh);g.fillStyle="#e9f5ea";g.fillRect(L+40,60,w-L-80,hh-150);
+    const pw=(w-L-120)/2;for(const k of [0,1]){const px=L+60+k*(pw+20);g.fillStyle="#2b2b2b";g.fillRect(px,80,pw,hh-190);g.fillStyle="#555";for(let i=0;i<9;i++)g.fillRect(px+10+(i%3)*pw/3,100+Math.floor(i/3)*120,pw/3-20,60)}
+    g.lineWidth=18;g.lineCap="round";g.strokeStyle="#e5262b";const cx=L+60+pw/2,cy=hh/2-40;g.beginPath();g.moveTo(cx-70,cy-70);g.lineTo(cx+70,cy+70);g.moveTo(cx+70,cy-70);g.lineTo(cx-70,cy+70);g.stroke();
+    g.strokeStyle="#3ccf4e";const cx2=cx+pw+20;g.beginPath();g.moveTo(cx2-60,cy);g.lineTo(cx2-15,cy+50);g.lineTo(cx2+70,cy-60);g.stroke();
+    g.fillStyle="#fff";g.font="600 20px 'DM Sans', sans-serif";g.textAlign="center";g.fillText("STÄLL SKORNA I HYLLAN",L+(w-L)/2,hh-50)};
+  const tvTex=cv(1280,720,drawTV);
+  setInterval(()=>{if(raf){const c=tvTex.image;drawTV(c.getContext("2d"),c.width,c.height);tvTex.needsUpdate=true}},20000);
+  const tvM=new T.MeshStandardMaterial({map:tvTex,emissive:"#ffffff",emissiveMap:tvTex,emissiveIntensity:.85,roughness:.2});
+  const tv=(x,z,ry,s=1)=>{const g=grp(x,1.85,z,ry);add(Bx(1.62*s,.94*s,.06),black,0,0,.05,{to:g});add(new T.PlaneGeometry(1.54*s,.86*s),tvM,0,0,.081,{to:g,cast:false})};
+  tv(-3.4,qz,0);tv(5.6,qz,0,.86);tv(lx,-.6,Math.PI/2,.86);
+
+  /* brandsläckare */
+  const ext=(x,z,ry)=>{const g=grp(x,0,z,ry);add(new T.CylinderGeometry(.08,.08,.5,16),std({color:"#c4161c",roughness:.35}),0,1.25,.1,{to:g});add(new T.CylinderGeometry(.03,.04,.08,10),black,0,1.54,.1,{to:g});add(Bx(.02,.3,.02),black,.08,1.3,.13,{to:g,rz:.2});add(Bx(.22,.3,.01),white,0,1.65,.01,{to:g,cast:false})};
+  ext(-5.5,qz,0);ext(rx-.08,6.4,-Math.PI/2);
+
+  /* element under vänstra tv:n, små steg-pallar och vit koranstol */
+  radiator(-3.4,qz+.01,0,2.4);radiator(9.2,qz+.01,0,1.8);
+  const stool=(x,z)=>{const g=grp(x,0,z,.1);add(Bx(.32,.05,.24),std({color:"#3f3f3f",roughness:.6}),0,.2,0,{to:g});for(const s of [-1,1])add(Bx(.03,.2,.22),std({color:"#3f3f3f"}),s*.14,.1,0,{to:g})};
+  stool(-2.3,qz+.35);stool(-1.88,qz+.35);
+  /* koranställ: vitt podium, svarta notställ, låg rehal i trä */
+  const quran=std({color:"#1d3a2e",roughness:.5}),gold=std({color:"#c9a24a",metalness:.85,roughness:.3});
+  const whiteStand=(x,z,ry)=>{const g=grp(x,0,z,ry);for(const s of [-1,1])add(Bx(.04,.62,.04),white,s*.2,.31,.06,{to:g});add(Bx(.44,.04,.3),white,0,.1,.06,{to:g});
+    const t=add(Bx(.48,.04,.36),white,0,.72,.04,{to:g,rx:-.35});add(Bx(.3,.03,.22),quran,0,.76,.02,{to:g,rx:-.35});add(Bx(.12,.005,.12),gold,0,.78,.03,{to:g,rx:-.35,cast:false})};
+  whiteStand(-6.2,qz+.4,0);
+  const musicStand=(x,z,ry)=>{const g=grp(x,0,z,ry);add(new T.CylinderGeometry(.012,.012,1.05,8),black,0,.55,0,{to:g});
+    for(let i=0;i<3;i++){const a=i*2.1;add(new T.CylinderGeometry(.008,.008,.42,6),black,Math.cos(a)*.16,.15,Math.sin(a)*.16,{to:g,rz:Math.cos(a)*.7,rx:-Math.sin(a)*.7})}
+    add(Bx(.5,.36,.015),black,0,1.12,0,{to:g,rx:-.45});add(Bx(.22,.3,.03),quran,0,1.14,.02,{to:g,rx:-.45});add(Bx(.14,.18,.005),gold,0,1.15,.04,{to:g,rx:-.45,cast:false})};
+  musicStand(3.6,qz+.7,.2);musicStand(lx+5.9,bz-.6,Math.PI);
+  const rehal=(x,z,ry)=>{const g=grp(x,0,z,ry);add(Bx(.55,.3,.05),birch,0,.15,-.12,{to:g});add(Bx(.55,.3,.05),birch,0,.15,.12,{to:g});add(Bx(.05,.3,.29),birch,-.25,.15,0,{to:g});add(Bx(.05,.3,.29),birch,.25,.15,0,{to:g});add(Bx(.6,.025,.42),birch,0,.33,0,{to:g,rx:-.25});add(Bx(.3,.03,.22),quran,0,.36,.01,{to:g,rx:-.25})};
+  rehal(lx+9.2,bz-.7,Math.PI);
+
+  /* ===== bokhyllor med koraner (vita, som på bilderna) ===== */
+  const bookCol=["#e8dcc0","#d9c8a3","#7b2b2b","#2f4f3e","#c8b48a","#5a3b2a","#efe5cd"];
+  const shelf=(x,z,ry,w=.8,h=2.02,n=6)=>{const g=grp(x,0,z,ry);const d=.32;
+    add(Bx(w,h,.02),white,0,h/2,-d/2+.01,{to:g});for(const s of [-1,1])add(Bx(.025,h,d),white,s*(w/2-.0125),h/2,0,{to:g});
+    for(let i=0;i<=n;i++)add(Bx(w-.05,.025,d),white,0,.06+i*(h-.08)/n,0,{to:g});
+    const sh=(h-.08)/n;
+    for(let i=0;i<n;i++){let xx=-w/2+.04;const y0=.075+i*sh;
+      while(xx<w/2-.08){const stack=Math.random()<.55;if(stack){const bw=rnd(.13,.17),cnt=Math.floor(rnd(4,9));for(let k=0;k<cnt;k++){add(Bx(bw,.035,rnd(.19,.23)),std({color:bookCol[Math.floor(rnd(0,7))],roughness:.75}),xx+bw/2,y0+.018+k*.036,0,{to:g,cast:false,ry:rnd(-.06,.06)})}xx+=bw+.012}
+      else{const bw=rnd(.03,.05),bh=rnd(.18,Math.min(.27,sh-.04));add(Bx(bw,bh,.2),std({color:bookCol[Math.floor(rnd(0,7))],roughness:.7}),xx+bw/2,y0+bh/2,0,{to:g,cast:false});xx+=bw+.004}}}
+    return g};
+  shelf(lx+.18,-1.0,Math.PI/2,.8,2.02,6);       /* mellan fönstren på sidoväggen */
+  shelf(lx+3.3,bz-.18,Math.PI,.82,2.02,6);       /* bakre hörnet vid dörren */
+  shelf(12-.7,qz+.18,0,.5,2.1,8);                /* smal hylla i hörnet vid högra tv:n */
+  shelf(1.9,bz-.18,Math.PI,.82,2.02,6);
+
+  /* grå dörr med nödskylt (bakre vänstra delen) */
+  const door=(x,z,ry,wd,col)=>{const g=grp(x,0,z,ry);add(Bx(wd+.12,2.18,.05),std({color:"#d6d6d2"}),0,1.09,.02,{to:g,cast:false});add(Bx(wd,2.1,.05),col,0,1.05,.04,{to:g});add(Bx(wd-.04,.01,.01),greyM,0,1.2,.07,{to:g,cast:false});add(Bx(.12,.02,.04),std({color:"#b9b9b9",metalness:.9,roughness:.3}),wd/2-.12,1.05,.09,{to:g});return g};
+  door(lx+5,bz,Math.PI,1.05,std({color:"#c7cbcc",roughness:.5}));
+  const exitT=cv(256,96,(g,w,hh)=>{g.fillStyle="#0c8f43";g.fillRect(0,0,w,hh);g.fillStyle="#fff";g.font="bold 54px sans-serif";g.textAlign="center";g.fillText("⇩",w*.72,70);g.beginPath();g.arc(w*.22,24,9,0,7);g.fill();g.fillRect(w*.2,34,14,30);g.fillRect(w*.12,40,50,8)});
+  add(Bx(.36,.14,.04),[white,white,white,white,new T.MeshStandardMaterial({map:exitT,emissive:"#ffffff",emissiveMap:exitT,emissiveIntensity:.8}),white],lx+5,2.38,bz-.03,{ry:Math.PI,cast:false});
+
+  /* bakre väggen: klädkrokar med jackor, glasparti mot entrén, vit dörr */
+  add(Bx(4.2,.06,.04),black,4.2,1.85,bz-.03,{ry:Math.PI});
+  const jc=["#1b1b1d","#26262a","#2d2a28","#1c2026"];
+  for(let i=0;i<7;i++)if(i!==3)add(new T.CylinderGeometry(.11,.2,.85,10),std({color:jc[i%4],roughness:.9}),2.4+i*.6,1.42,bz-.18);
+  const glass=new T.MeshStandardMaterial({color:"#cfe3ec",transparent:true,opacity:.35,roughness:.05,metalness:.1});
+
+  /* träpelare med ribbor */
+  for(const p of [[3.4,2.2]]){const pg=grp(p[0],0,p[1]);const pm=std({map:slatTex(.4),roughness:.55});
+    add(Bx(.4,H,.4),pm,0,H/2,0,{to:pg});add(Bx(.44,.06,.44),std({color:"#2a1d15"}),0,.03,0,{to:pg})}
+
+  /* stolar: vita plaststolar och karmstolar i björk med blommig dyna */
+  const plastic=std({color:"#f3f3f0",roughness:.35,side:T.DoubleSide});
+  const plasticChair=(x,z,ry)=>{const g=grp(x,0,z,ry);add(Bx(.5,.04,.46),plastic,0,.44,0,{to:g});
+    const b=new T.Mesh(new T.CylinderGeometry(.28,.28,.4,24,1,true,-Math.PI*.38,Math.PI*.76),plastic);b.position.set(0,.72,.08);b.rotation.y=Math.PI;b.scale.set(1,1,.5);b.castShadow=true;g.add(b);
+    for(const sx of [-1,1]){add(Bx(.04,.05,.42),plastic,sx*.25,.64,.02,{to:g});add(Bx(.04,.2,.04),plastic,sx*.25,.53,-.17,{to:g})}
+    for(const sx of [-1,1])for(const sz of [-1,1])add(new T.CylinderGeometry(.02,.028,.46,10),plastic,sx*.21,.22,sz*.19,{to:g,rz:sx*.08,rx:-sz*.08})};
+  plasticChair(2.3,qz+1.0,.3);plasticChair(10.9,qz+1.2,-.4);plasticChair(-1.4,2.4,2.6);plasticChair(1.6,3.3,3.3);plasticChair(-.4,4.4,2.9);
+  const floral=cv(256,256,(g,w,hh)=>{g.fillStyle="#3b3a3a";g.fillRect(0,0,w,hh);const c=["#c8574b","#3f8a7c","#d9a23e","#7c4a8f","#5c7f3a","#e3b8a0"];for(let i=0;i<70;i++){g.fillStyle=c[i%6];g.beginPath();g.ellipse(rnd(0,w),rnd(0,hh),rnd(6,18),rnd(4,12),rnd(0,3),0,7);g.fill()}});
+  const flM=std({map:floral,roughness:.95});
+  const armChair=(x,z,ry)=>{const g=grp(x,0,z,ry);add(Bx(.56,.1,.52),flM,0,.44,0,{to:g});add(Bx(.52,.5,.08),flM,0,.76,-.24,{to:g,rx:-.1});
+    for(const sx of [-1,1]){add(Bx(.05,.05,.62),birch,sx*.3,.64,.02,{to:g});add(Bx(.05,.62,.05),birch,sx*.3,.31,.3,{to:g});add(Bx(.05,.95,.05),birch,sx*.3,.48,-.27,{to:g,rx:-.1});add(Bx(.05,.05,.6),birch,sx*.3,.05,0,{to:g})}};
+  for(let i=0;i<4;i++)armChair(rx-.45,-.5+i*.68,-Math.PI/2);
+  armChair(lx+.6,4.2,Math.PI/2);
+
+  /* tak: plattor, LED-paneler, högtalare, röda tygkanaler */
+  tgt=roof;
+  const tile=cv(512,512,(g,w,hh)=>{g.fillStyle="#f5f6f4";g.fillRect(0,0,w,hh);for(let i=0;i<9000;i++){g.fillStyle="rgba(0,0,0,.045)";g.fillRect(rnd(0,w),rnd(0,hh),1.5,1.5)}g.fillStyle="#dcded9";for(let i=0;i<=4;i++){g.fillRect(i*128-3,0,6,hh);g.fillRect(0,i*128-3,w,6)}},[W/2.4,D/2.4]);
+  add(new T.PlaneGeometry(W,D),std({map:tile,roughness:.95}),0,H,0,{rx:Math.PI/2,cast:false});
+  const lampM=new T.MeshStandardMaterial({color:"#ffffff",emissive:"#f6fbff",emissiveIntensity:1.15});
+  const glowT=cv(128,128,(g,w,hh)=>{const gr=g.createRadialGradient(w/2,hh/2,0,w/2,hh/2,w/2);gr.addColorStop(0,"rgba(245,250,255,.28)");gr.addColorStop(.4,"rgba(245,250,255,.07)");gr.addColorStop(1,"rgba(245,250,255,0)");g.fillStyle=gr;g.fillRect(0,0,w,hh)});
+  const glowM=new T.MeshBasicMaterial({map:glowT,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
+  for(let x=-W/2+1.8;x<W/2-1;x+=3.0)for(let z=qz+2.1;z<bz-.6;z+=2.6){if(Math.abs(x-3.4)<.4&&Math.abs(z-2.2)<.4)continue;
+    add(Bx(.62,.02,.62),greyM,x,H-.01,z,{cast:false});add(new T.PlaneGeometry(.58,.58),lampM,x,H-.022,z,{rx:Math.PI/2,cast:false});add(new T.PlaneGeometry(1.6,1.6),glowM,x,H-.026,z,{rx:Math.PI/2,cast:false})}
+  const spk=std({color:"#f7f7f5",roughness:.4}),spkG=std({color:"#9a9c9a",roughness:.5});
+  for(const p of [[-8.5,-3.6],[-4.6,1.2],[1.6,-3.4],[-10.2,4.6]]){add(new T.CylinderGeometry(.17,.17,.01,24),spk,p[0],H-.006,p[1],{cast:false});add(new T.CylinderGeometry(.12,.12,.012,24),spkG,p[0],H-.008,p[1],{cast:false})}
+  const vent=cv(128,128,(g,w,hh)=>{g.fillStyle="#e9eae8";g.fillRect(0,0,w,hh);g.strokeStyle="#8d8f8c";g.lineWidth=3;for(let i=8;i<w;i+=10){g.beginPath();g.moveTo(i,8);g.lineTo(i,hh-8);g.stroke()}g.beginPath();g.arc(w/2,hh/2,40,0,7);g.stroke()});
+  add(new T.PlaneGeometry(.6,.6),std({map:vent}),-9.4,H-.012,-1,{rx:Math.PI/2,cast:false});
+  /* tygkanaler: från qiblaväggens inklädnad bakåt genom salen */
+  for(const x of [1.9,6.2,10.4]){const len=D-.75-.3;
+    add(new T.CylinderGeometry(.27,.27,len,28),redDuct,x,H-.34,qz+.75+len/2,{rx:Math.PI/2,cast:false});
+    add(new T.SphereGeometry(.27,28,14,0,Math.PI*2,0,Math.PI/2),redDuct,x,H-.34,qz+.75,{rx:-Math.PI/2,cast:false});
+    for(let z=qz+1.5;z<bz-.4;z+=1.6)add(new T.CylinderGeometry(.006,.006,.08,6),greyM,x,H-.04,z,{cast:false})}
+  tgt=sc;
+
+  tgt=sc;
+  /* ===================== ANNEX: tredje salen, kök, rum, entré, wudu ===================== */
+  const AX1=rx+5.6,CZ1=bz+4.6,WX1=AX1+5,TZ0=bz-.4,RX1=AX1+3.8;
+  const T2=.12;
+  const paintM=std({color:"#f3f3ef",roughness:.9}),greyFloor=std({color:"#8d9091",roughness:.85}),tileW=std({color:"#f2f2ef",roughness:.35});
+  /* vägg mellan två punkter (axelparallell) */
+  const seg=(xa,za,xb,zb,h=H,m=paintM,y0=0)=>za===zb?add(Bx(Math.abs(xb-xa),h,T2),m,(xa+xb)/2,y0+h/2,za):add(Bx(T2,h,Math.abs(zb-za)),m,xa,y0+h/2,(za+zb)/2);
+  /* ribbpanel på en vägg, sida: +1/-1 */
+  const panel=(xa,za,xb,zb,side)=>{const L=Math.abs(xb-xa)+Math.abs(zb-za);if(L<.05)return;const m=std({map:slatTex(L),roughness:.6});
+    if(za===zb){add(Bx(L,.98,.03),m,(xa+xb)/2,.49,za+side*(T2/2+.016),{cast:false});add(Bx(L,.03,.05),std({color:"#2a1d15"}),(xa+xb)/2,.995,za+side*(T2/2+.025),{cast:false})}
+    else{add(Bx(.03,.98,L),m,xa+side*(T2/2+.016),.49,(za+zb)/2,{cast:false});add(Bx(.05,.03,L),std({color:"#2a1d15"}),xa+side*(T2/2+.025),.995,(za+zb)/2,{cast:false})}};
+  const floorR=(x0,x1,z0,z1,m,y=0)=>add(new T.PlaneGeometry(x1-x0,z1-z0),m,(x0+x1)/2,y,(z0+z1)/2,{rx:-Math.PI/2,cast:false});
+  const carpetR=(x0,x1,z0,z1)=>{const t=carpet.clone();t.needsUpdate=true;t.repeat.set((x1-x0)/CR,(z1-z0)/CR);t.offset.set(0,.35);floorR(x0,x1,z0,z1,std({map:t,roughness:1}),.001)};
+  const ceilR=(x0,x1,z0,z1,lamps=[])=>{const t=tile.clone();t.needsUpdate=true;t.repeat.set((x1-x0)/2.4,(z1-z0)/2.4);
+    add(new T.PlaneGeometry(x1-x0,z1-z0),std({map:t,roughness:.95}),(x0+x1)/2,H,(z0+z1)/2,{rx:Math.PI/2,cast:false,to:roof});
+    for(const p of lamps){add(Bx(.62,.02,.62),greyM,p[0],H-.01,p[1],{cast:false,to:roof});add(new T.PlaneGeometry(.58,.58),lampM,p[0],H-.022,p[1],{rx:Math.PI/2,cast:false,to:roof});add(new T.PlaneGeometry(1.5,1.5),glowM,p[0],H-.026,p[1],{rx:Math.PI/2,cast:false,to:roof})}};
+  const spkAt=(x,z)=>{add(new T.CylinderGeometry(.17,.17,.01,24),spk,x,H-.006,z,{cast:false,to:roof});add(new T.CylinderGeometry(.12,.12,.012,24),spkG,x,H-.008,z,{cast:false,to:roof})};
+  /* öppen dörr: blad vridet kring gångjärnet */
+  const openDoor=(hx,hz,ry,wd,ang,col)=>{const g=grp(hx,0,hz,ry+ang);add(Bx(wd,2.08,.045),col,wd/2,1.04,0,{to:g});add(Bx(.12,.02,.04),std({color:"#b9b9b9",metalness:.9,roughness:.3}),wd-.12,1.05,.04,{to:g});return g};
+  const frame=(x,z,ry,wd)=>{const g=grp(x,0,z,ry);const fm=std({color:"#f4f4f1",roughness:.5});add(Bx(.07,2.15,T2+.04),fm,-wd/2-.035,1.075,0,{to:g});add(Bx(.07,2.15,T2+.04),fm,wd/2+.035,1.075,0,{to:g});add(Bx(wd+.14,.07,T2+.04),fm,0,2.15,0,{to:g})};
+
+  /* --- stora salens högra vägg blir glasparti med två öppna dörrar --- */
+  const GZ0=-4.6,GZ1=4.4,D1=-5.6,D2=5.4,DW=.95;
+  seg(rx,qz,rx,D1-DW/2);seg(rx,D1+DW/2,rx,GZ0);seg(rx,GZ1,rx,D2-DW/2);seg(rx,D2+DW/2,rx,bz);
+  for(const [a,b] of [[D1-DW/2,D1+DW/2],[D2-DW/2,D2+DW/2]])seg(rx,a,rx,b,H-2.15,paintM,2.15);
+  frame(rx,D1,Math.PI/2,DW);frame(rx,D2,Math.PI/2,DW);
+  openDoor(rx+.06,D1-DW/2,Math.PI/2,DW,-1.25,std({color:"#f2f2ee",roughness:.5}));
+  openDoor(rx+.06,D2+DW/2,-Math.PI/2,DW,1.2,std({color:"#f2f2ee",roughness:.5}));
+  /* glaspartiets sockel med ribbor, glas, träkarmar och överstycke */
+  seg(rx,GZ0,rx,GZ1,.9);seg(rx,GZ0,rx,GZ1,H-2.35,paintM,2.35);
+  for(const s of [-1,1])panel(rx,GZ0,rx,GZ1,s);
+  const glassM=new T.MeshStandardMaterial({color:"#dbe9ef",transparent:true,opacity:.22,roughness:.03,metalness:.1,envMapIntensity:1,depthWrite:false});
+  add(Bx(.02,1.45,GZ1-GZ0),glassM,rx,1.625,(GZ0+GZ1)/2,{cast:false});
+  const oak=std({color:"#c79a5e",roughness:.45});
+  for(let z=GZ0;z<=GZ1+.01;z+=(GZ1-GZ0)/6)add(Bx(.09,1.45,.06),oak,rx,1.625,z);
+  add(Bx(.1,.05,GZ1-GZ0),oak,rx,.925,(GZ0+GZ1)/2);add(Bx(.1,.05,GZ1-GZ0),oak,rx,2.35,(GZ0+GZ1)/2);
+  for(const s of [-1,1]){panel(rx,qz,rx,D1-DW/2,s);panel(rx,D1+DW/2,rx,GZ0,s);panel(rx,GZ1,rx,D2-DW/2,s);panel(rx,D2+DW/2,rx,bz,s)}
+
+  /* --- annexets skal --- */
+  seg(rx,qz-T2/2,AX1,qz-T2/2);                                   /* kökets bakvägg */
+  panel(rx,qz-T2/2,AX1,qz-T2/2,1);
+  const RD1=-1.6,RD2=1.4;                                        /* rummens dörrar */
+  seg(AX1,qz,AX1,RD1-.45);seg(AX1,RD1+.45,AX1,RD2-.45);seg(AX1,RD2+.45,AX1,bz);
+  for(const z of [RD1,RD2]){seg(AX1,z-.45,AX1,z+.45,H-2.15,paintM,2.15);frame(AX1,z,Math.PI/2,.9)}
+  panel(AX1,qz+2.2,AX1,RD1-.5,-1);panel(AX1,RD1+.5,AX1,RD2-.5,-1);panel(AX1,RD2+.5,AX1,bz,-1);
+  carpetR(rx+.06,AX1-.06,qz+.6,bz);
+  floorR(rx+.06,AX1-.06,qz,qz+.6,std({color:"#6b6f6c",roughness:.7}),.002);
+  ceilR(rx,AX1,qz,bz,[[13.6,-5.6],[16,-5.6],[13.6,-2.4],[16,-2.4],[13.6,.8],[16,.8],[13.6,4],[16,4]]);
+  spkAt(14.8,-4);spkAt(14.8,2.4);
+  {const d=new T.Mesh(new T.PlaneGeometry(.6,.6),std({map:vent}));d.position.set(15.6,H-.012,-.8);d.rotation.x=Math.PI/2;roof.add(d)}
+  /* stängd vit dörr (rum 2) och öppen mörk dörr (rum 1) */
+  openDoor(AX1-.06,RD1+.45,-Math.PI/2,.9,-1.35,std({color:"#f2f2ee",roughness:.5}));
+  {const g=grp(AX1-.07,0,RD2,-Math.PI/2);add(Bx(.9,2.08,.045),std({color:"#f2f2ee",roughness:.5}),0,1.04,0,{to:g});add(Bx(.12,.02,.04),std({color:"#b9b9b9",metalness:.9,roughness:.3}),.3,1.05,.04,{to:g})}
+  /* klädkrokar, dammsugare, brevlådor, anslag */
+  add(Bx(.04,.06,1.6),lightWood,AX1-.08,1.62,-3.6);
+  const coatC=["#7fb7b4","#2b2b2e","#9fb0c8","#444"];
+  for(let i=0;i<4;i++)add(new T.CylinderGeometry(.09,.18,.75+i%2*.15,10),std({color:coatC[i],roughness:.9}),AX1-.2,1.2-i%2*.06,-4.2+i*.42);
+  const vac=(x,z)=>{const g=grp(x,0,z);add(new T.CylinderGeometry(.2,.22,.32,24),std({color:"#1d1d1d",roughness:.4}),0,.2,0,{to:g});add(new T.TorusGeometry(.2,.03,8,24),std({color:"#e3641c",roughness:.6}),0,.37,0,{to:g,rx:Math.PI/2});
+    add(new T.CylinderGeometry(.012,.012,1.3,8),std({color:"#bfbfbf",metalness:.8,roughness:.3}),.08,.95,0,{to:g,rz:-.08});add(new T.TorusGeometry(.18,.02,8,24,Math.PI*1.4),std({color:"#222"}),.02,.75,0,{to:g,ry:Math.PI/2})};
+  vac(AX1-.45,-3.1);vac(AX1-.5,-4.9);
+  for(const [z,y] of [[-.15,1.55],[.25,1.15]]){add(Bx(.18,.36,.32),black,AX1-.15,y,z);add(Bx(.002,.18,.13),white,AX1-.24,y-.04,z,{cast:false})}
+  add(Bx(.005,.42,.3),white,AX1-.07,1.45,2.3,{cast:false});
+  /* fällbord och fällstolar vid glaset */
+  const folding=(x,z,ry)=>{const g=grp(x,0,z,ry);add(Bx(1.2,.04,.6),std({color:"#efefea",roughness:.6}),0,.74,0,{to:g});for(const s of [-1,1])for(const t of [-1,1])add(new T.CylinderGeometry(.012,.012,.72,8),black,s*.55,.37,t*.25,{to:g})};
+  folding(rx+.65,-2.6,Math.PI/2);folding(rx+.65,2.8,Math.PI/2);
+  const fchair=(x,z,ry)=>{const g=grp(x,0,z,ry);add(Bx(.42,.03,.38),black,0,.46,0,{to:g});add(Bx(.4,.22,.025),black,0,.76,-.19,{to:g,rx:-.08});for(const s of [-1,1]){add(new T.CylinderGeometry(.011,.011,.92,8),greyM,s*.2,.46,-.02,{to:g,rx:.22});add(new T.CylinderGeometry(.011,.011,.6,8),greyM,s*.2,.3,.04,{to:g,rx:-.3})}};
+  fchair(rx+1.2,-3.2,-Math.PI/2);fchair(rx+.7,3.5,-Math.PI/2);
+
+  /* --- KÖK längs annexets kortvägg --- */
+  const kz=qz+.31,kab=std({color:"#f5f5f2",roughness:.4}),counter=std({color:"#3a3a3a",roughness:.35}),steel=std({color:"#c7c9ca",metalness:.85,roughness:.25});
+  const handle=(x,y,z)=>add(Bx(.12,.015,.02),steel,x,y,z,{cast:false});
+  const bpL=AX1-1.05;
+  for(let x=13.2;x<bpL-.1;x+=.6){add(Bx(.58,.82,.58),kab,x+.3,.47,kz,{});add(Bx(.6,.08,.55),std({color:"#2a2a2a"}),x+.3,.04,kz+.02,{cast:false});handle(x+.3,.78,kz+.3)}
+  add(Bx(bpL-13.2,.04,.62),counter,(13.2+bpL)/2,.9,kz);
+  /* spis med ugn */
+  const ox=15.3;add(Bx(.58,.62,.012),std({color:"#111",roughness:.1,metalness:.3}),ox,.48,kz+.296,{cast:false});add(Bx(.5,.02,.02),steel,ox,.83,kz+.31,{cast:false});
+  for(const [dx,dz] of [[-.13,-.1],[.13,-.1],[-.13,.12],[.13,.12]])add(new T.CylinderGeometry(.08,.08,.006,24),std({color:"#151515"}),ox+dx,.925,kz+dz,{cast:false});
+  add(Bx(.6,.12,.35),steel,ox,1.62,kz-.12);
+  /* diskho och kran */
+  add(Bx(.5,.02,.4),steel,13.9,.921,kz,{cast:false});add(new T.CylinderGeometry(.015,.015,.3,10),steel,13.9,1.06,kz-.2,{cast:false});add(Bx(.02,.02,.18),steel,13.9,1.2,kz-.12,{cast:false});
+  /* kakel, överskåp, mikro, kaffebryggare, termosar */
+  const kak=cv(256,256,(g,w,hh)=>{g.fillStyle="#fbfbf9";g.fillRect(0,0,w,hh);g.fillStyle="#d9dbd6";for(let i=0;i<=8;i++){g.fillRect(i*32-1,0,2,hh);g.fillRect(0,i*32-1,w,2)}},[ (bpL-13.2)/1.2,.5]);
+  add(Bx(bpL-13.2,.6,.01),std({map:kak,roughness:.3}),(13.2+bpL)/2,1.22,qz+.01,{cast:false});
+  for(let x=13.2;x<bpL-.1;x+=.6){if(Math.abs(x+.3-ox)<.35)continue;add(Bx(.58,.7,.34),kab,x+.3,1.95,qz+.18);handle(x+.3,1.66,qz+.36)}
+  add(Bx(.5,.3,.36),std({color:"#efefec",roughness:.4}),16.35,1.07,kz-.05);add(Bx(.3,.2,.01),std({color:"#1a1a1a",roughness:.1}),16.3,1.07,kz+.13,{cast:false});
+  add(Bx(.22,.36,.26),std({color:"#1d1d1d"}),13.45,1.1,kz-.1);
+  for(const [x,c] of [[14.5,"#8a8f93"],[14.75,"#b5322e"],[15.75,"#3a6db5"],[16.0,"#c9cbcd"]])add(new T.CylinderGeometry(.07,.08,.32,16),std({color:c,metalness:.5,roughness:.35}),x,1.08,kz-.05);
+  /* kyl/frys */
+  add(Bx(.62,1.88,.64),std({color:"#f3f3f0",roughness:.35}),AX1-.42,.94,kz+.02);add(Bx(.62,.01,.01),std({color:"#cfcfcb"}),AX1-.42,1.15,kz+.345,{cast:false});
+  add(Bx(.02,.5,.02),steel,AX1-.7,1.45,kz+.36,{cast:false});add(Bx(.02,.3,.02),steel,AX1-.7,.85,kz+.36,{cast:false});
+  add(Bx(.2,.27,.005),white,AX1-.4,1.55,kz+.345,{cast:false});
+  floorR(13.1,AX1-.8,qz+.65,qz+1.45,std({color:"#5c4a3f",roughness:.95}),.004);
+
+  /* --- två små rum bakom ytterväggen --- */
+  const room=(z0,z1,dz)=>{seg(AX1,z0,RX1,z0);seg(AX1,z1,RX1,z1);seg(RX1,z0,RX1,z1);
+    carpetR(AX1+.06,RX1-.06,z0+.06,z1-.06);ceilR(AX1,RX1,z0,z1,[[(AX1+RX1)/2,(z0+z1)/2]]);spkAt(AX1+1,(z0+z1)/2);
+    add(Bx(.005,.08,.08),white,AX1+.07,.35,z1-.3,{cast:false})};
+  room(-3.25,-.05,RD1);room(.05,3.05,RD2);
+  add(Bx(.02,.04,2.2),black,RX1-.07,2.5,-1.6,{cast:false});
+  {const b=new T.Mesh(new T.CylinderGeometry(.06,.06,.03,16),std({color:"#c4161c",roughness:.4}));b.position.set(RX1-.07,2.6,1.6);b.rotation.z=Math.PI/2;sc.add(b)}
+
+  /* --- ENTRÉKORRIDOR med grått golv --- */
+  seg(rx,bz,rx,CZ1);seg(rx,CZ1,AX1,CZ1);
+  floorR(rx+.06,AX1-.06,bz,CZ1,greyFloor,.002);
+  add(Bx(AX1-rx-.1,.012,.05),std({color:"#b8a07a",metalness:.4,roughness:.4}),(rx+AX1)/2,.006,bz,{cast:false});
+  ceilR(rx,AX1,bz,CZ1,[[14,8.4],[16.2,9.4],[14.4,10.8]]);
+  const EX=15.1;
+  /* entrédörr i grått stål med dörrstängare, nödskylt och kamera */
+  {const g=grp(EX,0,CZ1-T2/2,Math.PI);add(Bx(1.4,2.25,.06),std({color:"#efeee9"}),0,1.125,.01,{to:g,cast:false});add(Bx(1.22,2.15,.06),std({color:"#5e6265",roughness:.45,metalness:.2}),0,1.075,.04,{to:g});
+    add(Bx(.04,.18,.06),steel,.48,1.08,.09,{to:g});add(Bx(.85,.12,.1),std({color:"#c9cbcc",metalness:.6,roughness:.35}),0,2.33,.08,{to:g});
+    const ex2=cv(256,128,(c,w,h)=>{c.fillStyle="#0c8f43";c.fillRect(0,0,w,h);c.fillStyle="#fff";c.fillRect(10,10,w-20,h-20);c.fillStyle="#0c8f43";c.fillRect(16,16,w-32,h-32);c.fillStyle="#fff";c.font="bold 80px sans-serif";c.textAlign="center";c.fillText("⇩",70,95);c.beginPath();c.arc(170,38,10,0,7);c.fill();c.fillRect(160,50,18,34);c.fillRect(150,58,44,9);c.fillRect(160,82,10,24);c.fillRect(176,82,10,24)});
+    add(Bx(.42,.21,.04),[white,white,white,white,new T.MeshStandardMaterial({map:ex2,emissive:"#fff",emissiveMap:ex2,emissiveIntensity:.9}),white],0,2.62,.06,{to:g,cast:false});
+    add(new T.SphereGeometry(.06,16,12),white,0,2.47,.12,{to:g})}
+  ext(EX-1.05,CZ1-T2/2,Math.PI);
+  /* brandlarmscentral, skylt om 300 personer, larmknapp, element */
+  const sign=cv(512,288,(c,w,h)=>{c.fillStyle="#1d5aa8";c.fillRect(0,0,w,h);c.fillStyle="#fff";c.textAlign="center";c.font="600 46px 'DM Sans', sans-serif";c.fillText("I denna lokal",w/2,70);c.fillText("får vistas högst",w/2,125);c.font="800 82px 'DM Sans', sans-serif";c.fillText("300",w/2,210);c.font="600 46px 'DM Sans', sans-serif";c.fillText("personer",w/2,262)});
+  add(Bx(.5,.28,.01),[white,white,white,white,std({map:sign,roughness:.4}),white],EX+1.4,1.95,CZ1-T2/2-.01,{ry:Math.PI,cast:false});
+  const panelT=cv(256,256,(c,w,h)=>{c.fillStyle="#5d6f86";c.fillRect(0,0,w,h);c.fillStyle="#2f3c4c";c.fillRect(16,16,w-32,h-32);c.fillStyle="#8fd3ff";c.fillRect(70,40,120,60);c.fillStyle="#cfd8e3";for(let i=0;i<12;i++)c.fillRect(30+(i%6)*34,130+Math.floor(i/6)*40,22,14);c.beginPath();c.arc(w/2,220,14,0,7);c.fill()});
+  add(Bx(.55,.45,.08),[greyM,greyM,greyM,greyM,std({map:panelT,roughness:.4}),greyM],EX+2.0,1.5,CZ1-T2/2-.04,{ry:Math.PI});
+  add(Bx(.5,.62,.1),std({color:"#e3e5e3",roughness:.5}),EX+2.0,.95,CZ1-T2/2-.05,{ry:Math.PI});
+  add(Bx(.09,.09,.04),std({color:"#d1141a",roughness:.4}),EX+1.4,1.35,CZ1-T2/2-.02,{ry:Math.PI});
+  radiator(EX+2.0,CZ1-T2/2,Math.PI,.75);
+  /* skohyllor längs korridorens glasvägg */
+  const shoe=(x,z,ry,w=1.6)=>{const g=grp(x,0,z,ry);const d=.36;for(const s of [-1,1])add(Bx(.025,1.8,d),white,s*w/2,.9,0,{to:g});add(Bx(w,1.8,.02),white,0,.9,-d/2,{to:g});for(let i=0;i<8;i++)add(Bx(w-.03,.02,d),white,0,.12+i*.23,.02,{to:g,rx:-.18})};
+  shoe(rx+.24,9.4,Math.PI/2,1.6);shoe(rx+.24,11.05,Math.PI/2,1.0);
+  /* dörrmattor, sopsäck, fällstol */
+  const mat=std({color:"#5a4433",roughness:1});
+  for(const [x,z,w,d] of [[EX,CZ1-.75,1.3,.9],[EX-.75,CZ1-1.6,1.2,.8],[EX+.6,CZ1-1.6,1.2,.8]])floorR(x-w/2,x+w/2,z-d/2,z+d/2,mat,.006);
+  add(new T.SphereGeometry(.3,16,12),std({color:"#121212",roughness:.25}),rx+1.0,.38,bz+.7);add(new T.CylinderGeometry(.28,.25,.45,16),std({color:"#121212",roughness:.25}),rx+1.0,.22,bz+.7);
+  fchair(16.6,CZ1-.5,Math.PI);
+  /* dörrar på korridorens yttervägg: wudu (grå) */
+  const WD=10.6;
+  seg(AX1,bz,AX1,WD-.45);seg(AX1,WD+.45,AX1,CZ1);seg(AX1,WD-.45,AX1,WD+.45,H-2.15,paintM,2.15);frame(AX1,WD,Math.PI/2,.9);
+  openDoor(AX1+.06,WD-.45,Math.PI/2,.9,-1.1,std({color:"#8d9295",roughness:.45,metalness:.2}));
+  add(Bx(.005,.35,.28),white,AX1-.07,1.55,8.6,{cast:false});ext(AX1-.01,8.0,-Math.PI/2);
+
+  /* --- WUDU och toaletter --- */
+  seg(AX1,TZ0,WX1,TZ0);seg(AX1,CZ1,WX1,CZ1);seg(WX1,TZ0,WX1,CZ1);seg(RX1,3.05,WX1,3.05);seg(WX1,3.05,WX1,TZ0);
+  const wz0=TZ0,wz1=CZ1;
+  /* nedre entréremsa med grått golv, sedan upphöjt klinkergolv */
+  floorR(AX1+.06,AX1+.7,wz0+.06,wz1-.06,greyFloor,.002);
+  const kl=cv(512,512,(c,w,h)=>{c.fillStyle="#5d5d5c";c.fillRect(0,0,w,h);for(let i=0;i<8;i++)for(let j=0;j<8;j++){{const v=82+Math.random()*14|0;c.fillStyle=`rgb(${v},${v},${v-1})`};c.fillRect(i*64+2,j*64+2,60,60)}
+    c.fillStyle="#b5a07b";for(let i=0;i<8;i++){c.fillRect(i*64+2,192+2,60,60)}});
+  kl.wrapS=kl.wrapT=T.RepeatWrapping;kl.repeat.set((WX1-AX1-.7)/2.4,(wz1-wz0)/2.4);
+  add(Bx(WX1-AX1-.7,.14,wz1-wz0-.12),[tileW,tileW,std({map:kl,roughness:.55}),tileW,tileW,tileW],(AX1+.7+WX1)/2,.07,(wz0+wz1)/2);
+  add(new T.CylinderGeometry(.08,.08,.004,20),steel,AX1+2.3,.142,(wz0+wz1)/2-.4,{cast:false});
+  /* vitt kakel på väggarna upp till 1,3 m */
+  const wt=cv(256,256,(c,w,h)=>{c.fillStyle="#fafaf8";c.fillRect(0,0,w,h);c.fillStyle="#d4d6d2";for(let i=0;i<=4;i++){c.fillRect(i*64-1,0,2,h);c.fillRect(0,i*64-1,w,2)}});
+  const wtile=(L,x,z,ry)=>{const t=wt.clone();t.needsUpdate=true;t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(L/.6,1.3/.6);add(Bx(L,1.3,.02),std({map:t,roughness:.3}),x,.79,z,{ry,cast:false})};
+  wtile(WX1-AX1-.8,(AX1+.8+WX1)/2,wz1-T2/2-.012,Math.PI);wtile(wz1-wz0-.2,WX1-T2/2-.012,(wz0+wz1)/2,-Math.PI/2);wtile(WX1-AX1-.8,(AX1+.8+WX1)/2,wz0+T2/2+.012,0);
+  /* ränna med galler längs kranväggen */
+  add(Bx(WX1-AX1-1.6,.02,.3),std({color:"#3d3f40",metalness:.6,roughness:.5}),(AX1+1.4+WX1)/2,.142,wz1-.28,{cast:false});
+  /* kranar på stålrör, speglar, tvål- och pappersdispensrar, pallar */
+  const pipe=std({color:"#cfd2d4",metalness:.85,roughness:.3});
+  add(new T.CylinderGeometry(.018,.018,WX1-AX1-1.6,10),pipe,(AX1+1.4+WX1)/2,2.35,wz1-.12,{rz:Math.PI/2});
+  for(let i=0;i<4;i++){const x=AX1+1.55+i*.85;
+    add(new T.CylinderGeometry(.016,.016,1.45,10),pipe,x+.18,1.62,wz1-.12);add(new T.CylinderGeometry(.016,.016,.6,10),pipe,x-.1,2.05,wz1-.12);
+    add(Bx(.22,.04,.05),pipe,x,1.02,wz1-.12);add(new T.CylinderGeometry(.012,.012,.14,8),pipe,x,.96,wz1-.17,{rx:.6});
+    add(Bx(.4,.55,.01),std({color:"#e4eef1",metalness:.25,roughness:.08,envMapIntensity:1.2}),x,1.72,wz1-T2/2-.025,{cast:false});
+    add(Bx(.14,.22,.1),std({color:"#f4f4f2",roughness:.35}),x+.32,1.25,wz1-.12);
+    add(new T.CylinderGeometry(.03,.035,.16,12),std({color:"#e9e5d6",roughness:.3}),x-.28,.22,wz1-.33,{cast:true});
+    add(Bx(.38,.4,.38),tileW,x,.34,wz1-.75)}
+  add(Bx(.6,.36,.5),std({color:"#555756",roughness:.6}),WX1-.4,.32,wz1-.45);
+  /* element på bakväggen, brandlarmsklocka */
+  radiator(WX1,(wz0+wz1)/2,-Math.PI/2,1.0);
+  {const b=new T.Mesh(new T.CylinderGeometry(.08,.08,.05,20),std({color:"#c4161c",roughness:.4}));b.position.set(WX1-1.2,2.55,wz1-T2/2-.03);b.rotation.x=Math.PI/2;sc.add(b)}
+  /* tre vita toalettdörrar med fyllningar */
+  const panelDoor=std({color:"#f7f6f1",roughness:.45});
+  for(let i=0;i<3;i++){const x=AX1+1.2+i*1.05;const g=grp(x,.14,wz0+T2/2,0);
+    add(Bx(.84,2.04,.04),panelDoor,0,1.02,.02,{to:g});for(const [py,ph] of [[1.5,.7],[.55,.85]])for(const s of [-1,1])add(Bx(.28,ph,.012),std({color:"#efeee8",roughness:.5}),s*.18,py,.045,{to:g,cast:false});
+    add(Bx(.12,.02,.04),steel,.32,1.0,.07,{to:g});add(Bx(.96,2.12,.03),white,0,1.06,.005,{to:g,cast:false})}
+  ceilR(AX1,WX1,wz0,wz1,[[AX1+2.6,(wz0+wz1)/2]]);
+  /* toalettblock bakom dörrarna (stängt) */
+  ceilR(AX1,WX1,3.05,TZ0,[]);floorR(AX1,WX1,3.05,TZ0,std({color:"#cfcfcb"}),.002);
+
+  /* vyer, kamera och ritning */
+  let raf=0,tw=null;
+  const V={in:[[-10.6,1.6,5.8],[1.5,1.3,-6.5]],top:[[17,38,2.3],[5.3,0,2.3]],mih:[[-.4,1.45,-3.3],[.1,1.25,-6.6]],annex:[[15.3,1.6,6.6],[14.9,1.2,-6.5]],room:[[18.1,1.55,-1.6],[21.4,1.0,-1.6]],wudu:[[18.0,1.75,7.3],[21.6,.75,10.4]],entre:[[14.6,1.6,7.6],[15.1,1.4,11.6]]};
+  V.glas=V.annex;V.bak=V.annex;
+  const setView=v=>{tw={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),p1:new T.Vector3(...v[0]),q1:new T.Vector3(...v[1])}};
+  cam.position.set(...V.in[0]);ctl.target.set(...V.in[1]);
+  const resize=()=>{const w=box.clientWidth,hh=box.clientHeight;if(!w||!hh)return;r.setSize(w,hh,false);cam.aspect=w/hh;cam.fov=w/hh<1?74:60;cam.updateProjectionMatrix()};
+  const ro=new ResizeObserver(resize);ro.observe(box);resize();
+  r.shadowMap.needsUpdate=true;
+
+  /* Polycam-skanning (scan.json + scan-0..3.jpg, Polycam 10 dec 2026): stora salen med glimtar av rummen bredvid.
+     Egen scen. Texturerna har inbakat ljus, så MeshBasicMaterial utan lampor.
+     Koordinater efter centrering: golv y=0, qiblaväggen (mihrab) vid x≈+9.9, glaspartiet vid x≈-3.3, salen z≈-12.4…+7.6. */
+  const sc2=new T.Scene();sc2.background=new T.Color("#0a1f1e");
+  const cut=new T.Plane(new T.Vector3(0,-1,0),1e4);r.localClippingEnabled=true;
+  const SV={in:[[-2.6,1.6,6.6],[9.5,1.3,-3]],mih:[[5.8,1.5,-2.6],[9.9,1.3,-2.6]],glas:[[4.5,1.6,0],[-3.3,1.2,2]],bak:[[1.5,1.6,3.5],[1,1.1,11.5]],top:[[3,23,-2.4],[3,0,-2.4]]};
+  const NOSCAN={annex:"Köket",room:"Lilla rummet",wudu:"Wudu",entre:"Entrén"};
+  let mode="scan",scanH=3.3,scanState=0,curV="in";const msg=$("mmsg");
+  const toast=document.createElement("div");toast.className="mtoast";toast.style.opacity=0;box.appendChild(toast);let toastT=0;
+  const say=t=>{toast.textContent=t;toast.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>toast.style.opacity=0,3200)};
+  const jump=v=>{tw=null;cam.position.set(...v[0]);ctl.target.set(...v[1])};
+  const mark=k=>{curV=k;document.querySelectorAll("#mctl [data-v]").forEach(x=>x.classList.toggle("on",x.dataset.v===k))};
+  const loadScan=()=>{if(scanState===1||scanState===2)return;scanState=1;msg.textContent="Laddar skanningen … 0 %";msg.hidden=false;
+    new T.GLTFLoader().load("scan.json",g=>{const m=g.scene;
+      m.traverse(o=>{if(o.isMesh){const mp=o.material.map;if(mp)mp.anisotropy=Math.min(8,r.capabilities.getMaxAnisotropy());o.material=new T.MeshBasicMaterial({map:mp,toneMapped:false,clippingPlanes:[cut]})}});
+      const bb=new T.Box3().setFromObject(m),c=bb.getCenter(new T.Vector3());
+      m.position.set(-c.x,-bb.min.y,-c.z);sc2.add(m);scanH=bb.max.y-bb.min.y;
+      scanState=2;msg.hidden=true;
+    },e=>{const t=e.total||6458356;msg.textContent="Laddar skanningen … "+Math.min(99,Math.round(e.loaded/t*100))+" %"},
+    ()=>{scanState=-1;msg.textContent="Skanningen kunde inte laddas. Tryck på Skanning för att försöka igen.";msg.hidden=false})};
+  const setMode=(k,v)=>{mode=k;$("mScan").classList.toggle("on",k==="scan");$("mHand").classList.toggle("on",k==="hand");
+    v=v||curV;if(k==="scan"&&!SV[v])v="in";
+    if(k==="scan"){ctl.maxDistance=70;loadScan()}else{msg.hidden=true;ctl.maxDistance=60;r.shadowMap.needsUpdate=true}
+    mark(v);jump((k==="scan"?SV:V)[v])};
+  $("mScan").addEventListener("click",()=>setMode("scan"));$("mHand").addEventListener("click",()=>setMode("hand"));
+
+  const loop=()=>{raf=requestAnimationFrame(loop);
+    if(tw){tw.t=Math.min(1,(performance.now()-tw.t0)/900);const e=tw.t<.5?2*tw.t*tw.t:1-(-2*tw.t+2)**2/2;cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.q0,tw.q1,e);if(tw.t>=1)tw=null}
+    ctl.update();
+    if(mode==="scan"){cut.constant=cam.position.y>scanH-.1?scanH-.45:1e4;r.render(sc2,cam)}else{roof.visible=cam.position.y<H-.05;r.render(sc,cam)}};
+  document.querySelectorAll("#mctl [data-v]").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.v;
+    if(mode==="scan"&&!SV[k]){setMode("hand",k);say(NOSCAN[k]+" är inte skannat än. Visar modellen.");return}
+    if(mode==="hand"&&(k==="glas"||k==="bak"))say("Visar närmaste del i modellen.");
+    mark(k);setView((mode==="scan"?SV:V)[k])}));
+  $("vRot").addEventListener("click",()=>{ctl.autoRotate=!ctl.autoRotate;$("vRot").classList.toggle("on",ctl.autoRotate)});
+  M={run(){if(!raf){resize();loop()}},stop(){cancelAnimationFrame(raf);raf=0}};
+  $("mload").remove();
+  setMode("hand","in");
+  M.run();
+}
+}
+</script>
+<script src="las.js"></script>
+</body>
+</html>
