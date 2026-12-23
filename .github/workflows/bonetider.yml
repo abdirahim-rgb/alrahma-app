@@ -44,16 +44,19 @@ jobs:
         run: |
           set -euo pipefail
           FIL="app/bonetider/${MANAD}.json"
-          if git ls-files --error-unmatch "$FIL" >/dev/null 2>&1; then
-            # Månaden finns redan. Säg till om moskén har ändrat tiderna.
-            if git diff --quiet -I '"fetched"' -- "$FIL"; then
+          # Jämför bara månad och tider, inte hämtningstid eller filens formatering.
+          INNEHALL='import json,sys; d=json.load(open(sys.argv[1]) if len(sys.argv)>1 else sys.stdin); print(json.dumps([d["month"],d["days"]]))'
+          NY=$(python3 -I -c "$INNEHALL" "$FIL")
+          if git cat-file -e "HEAD:$FIL" 2>/dev/null; then
+            GAMMAL=$(git show "HEAD:$FIL" | python3 -I -c "$INNEHALL")
+            if [ "$NY" = "$GAMMAL" ]; then
               echo "Inget nytt för $MANAD."; exit 0
             fi
             RUBRIK="Bönetider ${MANAD}: moskén har ändrat tider"
           else
             RUBRIK="Bönetider ${MANAD}"
           fi
-          GREN="bonetider/${MANAD}-$(grep -v '"fetched"' "$FIL" | sha256sum | cut -c1-8)"
+          GREN="bonetider/${MANAD}-$(printf '%s' "$NY" | sha256sum | cut -c1-8)"
           if git ls-remote --exit-code --heads origin "$GREN" >/dev/null; then
             echo "Grenen $GREN finns redan (PR väntar)."; exit 0
           fi

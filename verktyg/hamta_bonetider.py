@@ -74,18 +74,24 @@ def tolka(text: str) -> tuple[str, list[str]]:
         extra = sorted(set(dagar) - set(range(1, antal + 1)))
         raise ValueError(f"fel dagar för månaden ({antal} dagar): saknas {saknas[:10]}, oväntade {extra[:10]}")
 
+    def minuter(tider: list[str]) -> list[int]:
+        m = [int(t[:2]) * 60 + int(t[3:]) for t in tider]
+        # Sommartid: Isha kan ligga efter midnatt (t.ex. 00:10). Räkna den då som nästa dygn.
+        if m[4] < m[3] and m[4] < 4 * 60:
+            m[4] += 24 * 60
+        return m
+
     for dag, tider in dagar.items():
-        minuter = [int(t[:2]) * 60 + int(t[3:]) for t in tider]
-        if minuter != sorted(minuter) or len(set(minuter)) != 5:
+        m = minuter(tider)
+        if m != sorted(m) or len(set(m)) != 5:
             raise ValueError(f"dag {dag}: tiderna är inte i ordning {tider}")
-        if not (2 * 60 <= minuter[0] <= 8 * 60 and 11 * 60 <= minuter[1] <= 14 * 60):
+        if not (0 <= m[0] <= 8 * 60 + 30 and 11 * 60 <= m[1] <= 14 * 60):
             raise ValueError(f"dag {dag}: orimliga tider {tider}")
     for dag in range(2, antal + 1):
+        a, b = minuter(dagar[dag - 1]), minuter(dagar[dag])
         for i in range(5):
-            a = int(dagar[dag - 1][i][:2]) * 60 + int(dagar[dag - 1][i][3:])
-            b = int(dagar[dag][i][:2]) * 60 + int(dagar[dag][i][3:])
-            if abs(a - b) > 70:  # sommartid ger 60 min, mer än så är ett fel
-                raise ValueError(f"dag {dag}: {BONER[i]} hoppar {abs(a - b)} min från dagen innan")
+            if abs(a[i] - b[i]) > 70:  # sommartid ger 60 min, mer än så är ett fel
+                raise ValueError(f"dag {dag}: {BONER[i]} hoppar {abs(a[i] - b[i])} min från dagen innan")
 
     return f"{ar}-{manad:02d}", [" ".join(dagar[d]) for d in range(1, antal + 1)]
 

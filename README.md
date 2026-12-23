@@ -24,6 +24,10 @@ Arbetsflödet `.github/workflows/bonetider.yml` körs varje morgon. När moskén
 
 Köra för hand: Actions → Bönetider → Run workflow.
 
+## Adress (GitHub Pages)
+
+Appen publiceras från grenen `main` med GitHub Pages: https://abdirahim-rgb.github.io/alrahma-app/ (skickar vidare till `app/`). `.nojekyll` gör att filerna serveras som de är. Allt som slås ihop till `main` syns där efter någon minut, även nya bönetider.
+
 ## Köra lokalt
 
     cd app
