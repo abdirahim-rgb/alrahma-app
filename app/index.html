@@ -499,6 +499,14 @@ function ptUI(){const t=ptToday(),nx=ptNext(),el=$("pt");if(!el)return;
   if(!t){el.innerHTML='<p class="ptmiss">Schemat för den här månaden är inte inlagt ännu.</p>';return}
   el.innerHTML=PT_NAMES.map((n,i)=>`<div class="ptc${nx&&nx.i===i?" nx":""}"><span>${n}</span><b>${t[i]}</b></div>`).join("");
   $("ptnext").textContent=nx&&nx.i>=0?PT_NAMES[nx.i]+" om "+ptIn(nx.mins):"Alla dagens böner har passerat"}
+/* Bönetider från bonetider/ÅÅÅÅ-MM.json. Filerna hämtas automatiskt från moskéns sida av
+   GitHub Actions (.github/workflows/bonetider.yml) och läggs in via PR. De inlagda tiderna i PT är reserv. */
+(function ptLoad(){if(!/^https?:$/.test(location.protocol))return;
+  const d=new Date(),ks=[0,1].map(o=>{const x=new Date(d.getFullYear(),d.getMonth()+o,1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")});
+  const ok=(j,k)=>{if(!j||j.month!==k||!Array.isArray(j.days))return false;const[y,m]=k.split("-").map(Number);
+    return j.days.length===new Date(y,m,0).getDate()&&j.days.every(v=>typeof v==="string"&&/^\d\d:\d\d( \d\d:\d\d){4}$/.test(v))};
+  Promise.all(ks.map(k=>fetch("bonetider/"+k+".json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null)))
+    .then(a=>{let ch=false;a.forEach((j,i)=>{if(ok(j,ks[i])){PT[ks[i]]=j.days;ch=true}});if(ch)ptUI()})})();
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
 const load=(k,f)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??f}catch(e){return f}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};

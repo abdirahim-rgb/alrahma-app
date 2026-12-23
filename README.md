@@ -7,6 +7,8 @@ Webbappen för Al-Rahma Borlänge: **morgonens adhkar** enligt Hisn al-Muslim me
 | Mapp | Innehåll |
 |---|---|
 | `app/` | Hela appen. `index.html` (allt i en fil), `las.js` (kodlås, gäller bara inne i claude.ai), `globe.mp4`, `a/` (ljudfiler). |
+| `app/bonetider/` | Bönetider per månad (`ÅÅÅÅ-MM.json`). Hämtas automatiskt, se nedan. |
+| `verktyg/` | `hamta_bonetider.py`: läser moskéns schema och kontrollerar det. |
 | `3d/` | Fristående sida med den handbyggda 3D-modellen av moskén. |
 
 ## Källor
@@ -15,6 +17,12 @@ Webbappen för Al-Rahma Borlänge: **morgonens adhkar** enligt Hisn al-Muslim me
 - **Adhkar (kort 5–24):** uppläsning av Hamad al-Duraihem från [hisnmuslim.com](https://www.hisnmuslim.com).
 - **Bönetider:** [alrahmaborlange.se/prayer-times](https://alrahmaborlange.se/prayer-times).
 - **3D:** [three.js](https://threejs.org) 0.128 (MIT).
+
+## Automatiska bönetider
+
+Arbetsflödet `.github/workflows/bonetider.yml` körs varje morgon. När moskéns sida visar en månad som inte finns i `app/bonetider/` (eller när moskén ändrat tiderna) hämtas schemat, kontrolleras (alla dagar, tiderna i ordning och rimliga) och läggs fram som en PR. Tiderna når appen först när PR:en slås ihop. Går något fel öppnas ett ärende och inget ändras. Inga externa Actions används.
+
+Köra för hand: Actions → Bönetider → Run workflow.
 
 ## Köra lokalt
 
