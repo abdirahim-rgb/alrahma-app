@@ -1,0 +1,84 @@
+# Hämtar månadens bönetider från alrahmaborlange.se och lägger fram dem som en PR.
+# Sidan visar bara innevarande månad, så jobbet körs varje morgon och gör
+# något först när sidan visar en månad som inte redan finns i app/bonetider/.
+# Inga externa Actions används: bara git, gh och python3 som redan finns på GitHubs maskin.
+name: Bönetider
+
+on:
+  schedule:
+    - cron: "17 3 * * *"   # 04:17 svensk vintertid, 05:17 sommartid
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: bonetider
+  cancel-in-progress: false
+
+jobs:
+  hamta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write        # pusha grenen med nya tider
+      pull-requests: write   # öppna PR:en
+      issues: write          # reserv om PR inte får skapas, och felrapport
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Hämta repot
+        run: |
+          gh repo clone "$REPO" repo -- --depth 1
+          cd repo && gh auth setup-git
+
+      - name: Hämta och kontrollera tiderna
+        id: hamta
+        working-directory: repo
+        run: python3 -I verktyg/hamta_bonetider.py app/bonetider
+
+      - name: Lägg fram nya tider
+        working-directory: repo
+        env:
+          MANAD: ${{ steps.hamta.outputs.manad }}
+        run: |
+          set -euo pipefail
+          FIL="app/bonetider/${MANAD}.json"
+          # Jämför bara månad och tider, inte hämtningstid eller filens formatering.
+          INNEHALL='import json,sys; d=json.load(open(sys.argv[1]) if len(sys.argv)>1 else sys.stdin); print(json.dumps([d["month"],d["days"]]))'
+          NY=$(python3 -I -c "$INNEHALL" "$FIL")
+          if git cat-file -e "HEAD:$FIL" 2>/dev/null; then
+            GAMMAL=$(git show "HEAD:$FIL" | python3 -I -c "$INNEHALL")
+            if [ "$NY" = "$GAMMAL" ]; then
+              echo "Inget nytt för $MANAD."; exit 0
+            fi
+            RUBRIK="Bönetider ${MANAD}: moskén har ändrat tider"
+          else
+            RUBRIK="Bönetider ${MANAD}"
+          fi
+          GREN="bonetider/${MANAD}-$(printf '%s' "$NY" | sha256sum | cut -c1-8)"
+          if git ls-remote --exit-code --heads origin "$GREN" >/dev/null; then
+            echo "Grenen $GREN finns redan (PR väntar)."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$GREN"
+          git add "$FIL"
+          git commit -m "$RUBRIK" -m "Hämtat automatiskt från https://alrahmaborlange.se/prayer-times"
+          git push origin "$GREN"
+          TEXT="Hämtat automatiskt från https://alrahmaborlange.se/prayer-times och kontrollerat (alla dagar finns, tiderna är i ordning och rimliga).
+
+          Jämför gärna ett par dagar mot moskéns sida innan du slår ihop. När PR:en är ihopslagen visar appen tiderna."
+          if ! gh pr create --base main --head "$GREN" --title "$RUBRIK" --body "$TEXT"; then
+            gh issue create --title "$RUBRIK: skapa PR" --body "$TEXT
+
+          GitHub Actions fick inte skapa PR:en själv. Skapa den med ett klick: https://github.com/${REPO}/compare/main...${GREN}?expand=1"
+          fi
+
+      - name: Rapportera fel
+        if: failure()
+        run: |
+          RUBRIK="Bönetider: hämtningen misslyckades"
+          if gh issue list --repo "$REPO" --state open --search "\"$RUBRIK\" in:title" --json number --jq 'length' | grep -qx 0; then
+            gh issue create --repo "$REPO" --title "$RUBRIK" --body "Jobbet kunde inte läsa eller kontrollera tiderna på https://alrahmaborlange.se/prayer-times, så inget har ändrats i appen. Se körningen: ${{ github.server_url }}/${REPO}/actions/runs/${{ github.run_id }}"
+          fi
