@@ -7,6 +7,8 @@ Webbappen för Al-Rahma Borlänge: **morgonens adhkar** enligt Hisn al-Muslim me
 | Mapp | Innehåll |
 |---|---|
 | `app/` | Hela appen. `index.html` (allt i en fil), `las.js` (kodlås, gäller bara inne i claude.ai), `globe.mp4`, `a/` (ljudfiler). |
+| `app/sw.js`, `app/manifest.webmanifest`, `app/ikon/` | Offline (service worker) och installation på hemskärmen. |
+| `app/a/lista.json` | Lista över alla ljudfiler, används av knappen "Spara allt ljud". Skapa om den när ljudfiler läggs till eller tas bort. |
 | `3d/` | Fristående sida med den handbyggda 3D-modellen av moskén. |
 
 ## Källor

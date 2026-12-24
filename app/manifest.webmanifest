@@ -1,0 +1,16 @@
+{
+  "name": "Al-Rahma Borlänge – Morgonens adhkar",
+  "short_name": "Al-Rahma",
+  "description": "Morgonens adhkar, bönetider för Al-Rahma Borlänge och moskén i 3D.",
+  "lang": "sv",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f2a29",
+  "theme_color": "#0f2a29",
+  "icons": [
+    {"src": "ikon/192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "ikon/512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "ikon/512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
