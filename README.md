@@ -22,3 +22,10 @@ Webbappen för Al-Rahma Borlänge: **morgonens adhkar** enligt Hisn al-Muslim me
     python3 -m http.server 8000
 
 Öppna sedan http://localhost:8000.
+
+## Offline och hemskärmen
+
+- `app/sw.js` (service worker) sparar appen, bönetiderna och ljud som spelats, så att appen fungerar utan internet. Sidan hämtas alltid från nätet först när det finns, så uppdateringar når användarna direkt.
+- `app/manifest.webmanifest` och `app/ikon/` gör att appen kan läggas på hemskärmen med egen ikon.
+- `app/a/lista.json` listar alla ljudfiler och används av knappen "Spara allt ljud" i inställningarna. Skapa om den när ljudfiler läggs till eller tas bort.
+- Fungerar bara på den egna adressen (GitHub Pages), inte inne i claude.ai.

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morgonens adhkar</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f2a29">
+<link rel="apple-touch-icon" href="ikon/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Al-Rahma">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="En app för morgonens adhkar ur Hisn al-Muslim, ett kort i taget med arabisk text, translitteration och svensk och somalisk översättning. Man räknar repetitioner med en flytande knapp och markerar kort som lästa. Koranverserna kan spelas upp med ordmarkering och långsammare uppspelning, och övriga adhkar kan spelas upp som inspelad uppläsning. Startsidan visar dagens bönetider och en 3D-modell av moskén.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -330,6 +336,8 @@ input[type=range]{width:150px;accent-color:var(--sand)}
   <div class="opt"><span>Koranläsare</span><div class="seg" id="qari"><button data-v="h">Husary (lärare)</button><button data-v="a">Afasy</button></div></div>
   <div class="opt"><span>Räkna-knappens storlek</span><input type="range" id="fsize" min="48" max="88" step="2" aria-label="Räkna-knappens storlek"></div>
   <div class="opt"><span>Räkna-knappens plats</span><button class="seg" id="fpos" style="padding:9px 14px;font-size:14px">Återställ</button></div>
+  <div class="opt" id="offrow" hidden><span>Ljud utan internet</span><button class="seg" id="offbtn" style="padding:9px 14px;font-size:14px">Spara allt ljud</button></div>
+  <p class="cred" id="offinfo" hidden></p>
   <button class="wide" id="reset">Börja om dagens adhkar</button>
   <p class="cred">Husary (lärare) läser långsamt och gör en paus efter varje del, så att man hinner säga efter. Koranljud: everyayah.com. Ordtider: quran-align av Collin Fair, CC BY 4.0. Adhkar-ljud: hisnmuslim.com, uppläst av Hamad al-Duraihem.</p>
 </section>
@@ -1180,5 +1188,29 @@ function buildMosque(){
 }
 </script>
 <script src="las.js"></script>
+<script>
+/* Offline: service workern (sw.js) sparar appen, bönetiderna och ljud som spelats.
+   Knappen i inställningarna sparar allt ljud på en gång. Gäller bara på den egna adressen,
+   inte inne i claude.ai. */
+(function(){
+  if(!("serviceWorker" in navigator)||!/^https:$|^http:$/.test(location.protocol))return;
+  if(location.protocol==="http:"&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;
+  navigator.serviceWorker.register("sw.js").then(()=>navigator.serviceWorker.ready).then(()=>{
+    const row=document.getElementById("offrow"),btn=document.getElementById("offbtn"),info=document.getElementById("offinfo");
+    if(!row||!btn||!info)return;row.hidden=false;
+    btn.addEventListener("click",async()=>{
+      btn.disabled=true;info.hidden=false;
+      try{
+        const l=await (await fetch("a/lista.json",{cache:"no-cache"})).json();let n=0,fel=0;
+        info.textContent="Sparar ljud … 0 av "+l.files.length+" ("+Math.round(l.bytes/1e6)+" MB)";
+        for(const f of l.files){try{const r=await fetch(f);if(!r.ok)fel++;await r.arrayBuffer()}catch(e){fel++}
+          info.textContent="Sparar ljud … "+(++n)+" av "+l.files.length}
+        info.textContent=fel?"Klart, men "+fel+" filer kunde inte sparas. Försök igen med internet.":"Allt ljud är sparat och fungerar utan internet.";
+        btn.textContent=fel?"Försök igen":"Sparat";btn.disabled=!fel;
+      }catch(e){info.textContent="Det gick inte att spara ljudet. Kontrollera internet och försök igen.";btn.disabled=false}
+    });
+  }).catch(()=>{});
+})();
+</script>
 </body>
 </html>
