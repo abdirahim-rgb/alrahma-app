@@ -6,13 +6,13 @@
      Då får den som är uppkopplad alltid senaste versionen.
    - Ljud, video och ikoner: sparad kopia först. De sparas första gången de används.
      Ljud och video svarar på Range-förfrågningar (krävs av Safari på iPhone).
-   - three.js från jsdelivr (fast version) och Google Fonts: sparad kopia först.
+   - three.js och typsnitten i vendor/ (fasta versioner, ligger i repot): sparad kopia först.
 
    Byt CACHE när strategierna ändras, så rensas gamla sparade filer. Vanliga ändringar
-   i index.html kräver inget byte, eftersom sidan alltid hämtas från nätet först. */
-const CACHE = "alrahma-v1";
-const KARNA = ["./", "index.html", "las.js", "manifest.webmanifest", "ikon/192.png", "ikon/apple-touch-icon.png"];
-const EXTERNA = ["https://cdn.jsdelivr.net/npm/three@0.128.0/", "https://fonts.googleapis.com/", "https://fonts.gstatic.com/"];
+   i index.html kräver inget byte, eftersom sidan alltid hämtas från nätet först.
+   Byt CACHE om något i vendor/ eller ikon/ byts ut, annars behåller användarna de gamla filerna. */
+const CACHE = "alrahma-v2";
+const KARNA = ["./", "index.html", "las.js", "manifest.webmanifest", "ikon/192.png", "ikon/apple-touch-icon.png", "vendor/fonts/fonts.css"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(KARNA)).then(() => self.skipWaiting()));
@@ -102,8 +102,7 @@ self.addEventListener("fetch", (e) => {
   if (url.origin === self.location.origin) {
     if (!url.pathname.startsWith(new URL("./", self.location).pathname)) return;
     if (/\.(mp3|mp4)$/i.test(url.pathname)) return e.respondWith(media(req));
-    if (/\/ikon\//.test(url.pathname)) return e.respondWith(sparatForst(req));
+    if (/\/(ikon|vendor)\//.test(url.pathname)) return e.respondWith(sparatForst(req));
     return e.respondWith(natetForst(req));
   }
-  if (EXTERNA.some((p) => req.url.startsWith(p))) return e.respondWith(sparatForst(req));
 });

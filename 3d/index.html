@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Al-Rahma Borlänge i 3D</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;1,7..72,400&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="../app/vendor/fonts/fonts.css" rel="stylesheet">
 <style>
 /* VOICE: lugn, andäktig, fokuserad – ett kort i taget, som i användarens egen app
    IDEA: en tasbih-räknare och en bönebok i ett – bläddra kort, räkna repetitioner
@@ -535,10 +533,10 @@ function openMosque(){
   $("mosq").classList.remove("off");
   if(M){M.run();return}
   M={run(){}};
-  loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js")
-  .then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"))
-  .then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"))
-  .then(()=>loadJS("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"))
+  loadJS("../app/vendor/three/build/three.min.js")
+  .then(()=>loadJS("../app/vendor/three/examples/js/controls/OrbitControls.js"))
+  .then(()=>loadJS("../app/vendor/three/examples/js/environments/RoomEnvironment.js"))
+  .then(()=>loadJS("../app/vendor/three/examples/js/loaders/GLTFLoader.js"))
   .then(()=>(document.fonts?document.fonts.ready:Promise.resolve()))
   .then(buildMosque)
   .catch(()=>{$("mload").textContent="3D-modellen kunde inte laddas. Kontrollera anslutningen och försök igen.";M=null});
