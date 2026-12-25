@@ -14,8 +14,28 @@
 const CACHE = "alrahma-v2";
 const KARNA = ["./", "index.html", "las.js", "manifest.webmanifest", "ikon/192.png", "ikon/apple-touch-icon.png", "vendor/fonts/fonts.css"];
 
+const TREDJE = [
+  "vendor/three/build/three.min.js",
+  "vendor/three/examples/js/controls/OrbitControls.js",
+  "vendor/three/examples/js/environments/RoomEnvironment.js",
+  "vendor/three/examples/js/loaders/GLTFLoader.js",
+];
+
+/* Typsnittsfilerna läses ur fonts.css, så listan behöver inte hållas för hand. */
+async function typsnitt() {
+  const css = await (await fetch("vendor/fonts/fonts.css")).text();
+  return [...new Set([...css.matchAll(/url\(([^)]+\.woff2)\)/g)].map((m) => "vendor/fonts/" + m[1].replace(/["']/g, "")))];
+}
+
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(KARNA)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    (async () => {
+      const c = await caches.open(CACHE);
+      await c.addAll(KARNA);
+      await c.addAll([...TREDJE, ...(await typsnitt())]);
+      await self.skipWaiting();
+    })()
+  );
 });
 
 self.addEventListener("activate", (e) => {
